@@ -10,12 +10,14 @@ export interface ApiKeyInfo {
   lastUsedAt?: string | null;
   expiresAt?: string | null;
   revokedAt?: string | null;
+  leaderboardIds: number[];
 }
 
 export interface CreatedApiKey {
   id: number;
   name: string;
   apiKey: string;
+  leaderboardIds: number[];
   createdAt: string;
   expiresAt?: string | null;
 }
@@ -24,6 +26,7 @@ export interface EditApiKeyRequest {
   Name: string;
   GameId: number;
   Permissions?: number;
+  LeaderboardIds: number[];
   ExpiresAt?: string | null;
 }
 

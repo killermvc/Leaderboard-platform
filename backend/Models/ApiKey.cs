@@ -39,6 +39,10 @@ public class ApiKey
 	/// </summary>
     public ApiKeyPermissions Permissions { get; set; }
 	/// <summary>
+	/// The leaderboards this API key can access.
+	/// </summary>
+	public List<Leaderboard> Leaderboards { get; set; } = [];
+	/// <summary>
 	/// The timestamp of the last time this API key was used.
 	/// This can be used for monitoring and auditing purposes, to see when an API key was last utilized.
 	/// </summary>

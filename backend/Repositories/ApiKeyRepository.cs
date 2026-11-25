@@ -26,6 +26,7 @@ public class ApiKeyRepository(AppDbContext context) : IApiKeyRepository
 	{
 		return await _context.ApiKeys
 			.AsNoTracking()
+			.Include(key => key.Leaderboards)
 			.Where(k => k.GameId == gameId)
 			.OrderByDescending(k => k.CreatedAt)
 			.ToListAsync();
@@ -36,7 +37,9 @@ public class ApiKeyRepository(AppDbContext context) : IApiKeyRepository
 	/// </summary>
 	public async Task<ApiKey?> GetByIdAsync(int id)
 	{
-		return await _context.ApiKeys.FirstOrDefaultAsync(k => k.Id == id);
+		return await _context.ApiKeys
+			.Include(key => key.Leaderboards)
+			.FirstOrDefaultAsync(k => k.Id == id);
 	}
 
 	/// <summary>
@@ -46,6 +49,7 @@ public class ApiKeyRepository(AppDbContext context) : IApiKeyRepository
 	{
 		return await _context.ApiKeys
 			.AsNoTracking()
+			.Include(key => key.Leaderboards)
 			.FirstOrDefaultAsync(k => k.KeyHash == keyHash);
 	}
 
@@ -64,7 +68,7 @@ public class ApiKeyRepository(AppDbContext context) : IApiKeyRepository
 	public async Task RegenerateAsync(ApiKey existingKey, ApiKey newKey)
 	{
 		existingKey.RevokedAt = DateTime.UtcNow;
-		_context.ApiKeys.Update(existingKey);
+		_context.Entry(existingKey).Property(key => key.RevokedAt).IsModified = true;
 		await _context.ApiKeys.AddAsync(newKey);
 		await _context.SaveChangesAsync();
 	}
@@ -74,7 +78,7 @@ public class ApiKeyRepository(AppDbContext context) : IApiKeyRepository
 	/// </summary>
 	public async Task UpdateAsync(ApiKey apiKey)
 	{
-		_context.ApiKeys.Update(apiKey);
+		_context.Entry(apiKey).State = EntityState.Modified;
 		await _context.SaveChangesAsync();
 	}
 }

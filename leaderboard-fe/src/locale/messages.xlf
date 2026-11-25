@@ -163,81 +163,109 @@
           <context context-type="linenumber">79,83</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="apiKeys.leaderboards" datatype="html">
+        <source>Leaderboards</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/api-keys/api-keys.html</context>
+          <context context-type="linenumber">84,85</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="apiKeys.loadingLeaderboards" datatype="html">
+        <source>Loading leaderboards...</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/api-keys/api-keys.html</context>
+          <context context-type="linenumber">86,87</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="apiKeys.noLeaderboards" datatype="html">
+        <source>This game has no leaderboards yet.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/api-keys/api-keys.html</context>
+          <context context-type="linenumber">88,90</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="apiKeys.expiresAt" datatype="html">
         <source>Expires At <x id="START_TAG_SPAN" ctype="x-span" equiv-text="&lt;span class=&quot;optional&quot;&gt;"/>(optional)<x id="CLOSE_TAG_SPAN" ctype="x-span" equiv-text="&lt;/span&gt;"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/api-keys/api-keys.html</context>
-          <context context-type="linenumber">84,85</context>
+          <context context-type="linenumber">104,105</context>
         </context-group>
       </trans-unit>
       <trans-unit id="apiKeys.generating" datatype="html">
         <source>Generating...</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/api-keys/api-keys.html</context>
-          <context context-type="linenumber">99,101</context>
+          <context context-type="linenumber">119,121</context>
         </context-group>
       </trans-unit>
       <trans-unit id="apiKeys.generateKey" datatype="html">
         <source>Generate Key</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/api-keys/api-keys.html</context>
-          <context context-type="linenumber">101,104</context>
+          <context context-type="linenumber">121,124</context>
         </context-group>
       </trans-unit>
       <trans-unit id="apiKeys.keys" datatype="html">
         <source>Keys</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/api-keys/api-keys.html</context>
-          <context context-type="linenumber">109,111</context>
+          <context context-type="linenumber">129,131</context>
         </context-group>
       </trans-unit>
       <trans-unit id="apiKeys.loadingKeys" datatype="html">
         <source>Loading keys...</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/api-keys/api-keys.html</context>
-          <context context-type="linenumber">112,113</context>
+          <context context-type="linenumber">132,133</context>
         </context-group>
       </trans-unit>
       <trans-unit id="apiKeys.noKeys" datatype="html">
         <source>No api keys for this game yet.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/api-keys/api-keys.html</context>
-          <context context-type="linenumber">115,116</context>
+          <context context-type="linenumber">135,136</context>
         </context-group>
       </trans-unit>
       <trans-unit id="apiKeys.generateHint" datatype="html">
         <source>Generate a key above to get started.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/api-keys/api-keys.html</context>
-          <context context-type="linenumber">116,119</context>
+          <context context-type="linenumber">136,139</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="apiKeys.keyLeaderboards" datatype="html">
+        <source>Leaderboards</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/api-keys/api-keys.html</context>
+          <context context-type="linenumber">151</context>
         </context-group>
       </trans-unit>
       <trans-unit id="apiKeys.regenerating" datatype="html">
         <source>Regenerating...</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/api-keys/api-keys.html</context>
-          <context context-type="linenumber">149,151</context>
+          <context context-type="linenumber">172,174</context>
         </context-group>
       </trans-unit>
       <trans-unit id="apiKeys.regenerate" datatype="html">
         <source>Regenerate</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/api-keys/api-keys.html</context>
-          <context context-type="linenumber">151,153</context>
+          <context context-type="linenumber">174,176</context>
         </context-group>
       </trans-unit>
       <trans-unit id="apiKeys.revoking" datatype="html">
         <source>Revoking...</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/api-keys/api-keys.html</context>
-          <context context-type="linenumber">162,164</context>
+          <context context-type="linenumber">185,187</context>
         </context-group>
       </trans-unit>
       <trans-unit id="apiKeys.revoke" datatype="html">
         <source>Revoke</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/api-keys/api-keys.html</context>
-          <context context-type="linenumber">164,166</context>
+          <context context-type="linenumber">187,189</context>
         </context-group>
       </trans-unit>
       <trans-unit id="auth.account.eyebrow" datatype="html">
@@ -1783,7 +1811,6 @@
           <context context-type="linenumber">96,100</context>
         </context-group>
       </trans-unit>
-    <trans-unit id="errors.unauthorized" datatype="html"><source>Unauthorized access. Please log in.</source></trans-unit><trans-unit id="errors.forbidden" datatype="html"><source>You do not have permission to perform this action.</source></trans-unit><trans-unit id="errors.invalidToken" datatype="html"><source>Invalid or expired authentication token.</source></trans-unit><trans-unit id="errors.tokenExpired" datatype="html"><source>Your session has expired. Please log in again.</source></trans-unit><trans-unit id="errors.validationFailed" datatype="html"><source>Validation failed. Please check your input.</source></trans-unit><trans-unit id="errors.invalidRequest" datatype="html"><source>Invalid request. Please check your data.</source></trans-unit><trans-unit id="errors.notFound" datatype="html"><source>The requested resource was not found.</source></trans-unit><trans-unit id="errors.gameNotFound" datatype="html"><source>Game not found.</source></trans-unit><trans-unit id="errors.scoreNotFound" datatype="html"><source>Score not found.</source></trans-unit><trans-unit id="errors.userNotFound" datatype="html"><source>User not found.</source></trans-unit><trans-unit id="errors.apiKeyNotFound" datatype="html"><source>API key not found.</source></trans-unit><trans-unit id="errors.submissionsNotAllowed" datatype="html"><source>Submissions are not allowed for this game.</source></trans-unit><trans-unit id="errors.scoreNotHigher" datatype="html"><source>Score must be higher than your current best.</source></trans-unit><trans-unit id="errors.duplicateSubmission" datatype="html"><source>A submission with this ID already exists.</source></trans-unit><trans-unit id="errors.cannotModerateOwnScore" datatype="html"><source>You cannot moderate your own score.</source></trans-unit><trans-unit id="errors.alreadyModerator" datatype="html"><source>This user is already a moderator for this game.</source></trans-unit><trans-unit id="errors.notModerator" datatype="html"><source>User is not a moderator for this game.</source></trans-unit><trans-unit id="errors.cannotRemoveOwner" datatype="html"><source>Cannot remove the game owner as moderator.</source></trans-unit><trans-unit id="errors.gameAlreadyExists" datatype="html"><source>A game with this name already exists.</source></trans-unit><trans-unit id="errors.rateLimitExceeded" datatype="html"><source>Too many requests. Please try again later.</source></trans-unit><trans-unit id="errors.internalError" datatype="html"><source>An unexpected error occurred. Please try again.</source></trans-unit><trans-unit id="errors.serviceUnavailable" datatype="html"><source>Service temporarily unavailable. Please try again later.</source></trans-unit><trans-unit id="errors.databaseError" datatype="html"><source>Database error. Please try again later.</source></trans-unit><trans-unit id="errors.externalServiceError" datatype="html"><source>External service error. Please try again later.</source></trans-unit><trans-unit id="errors.clerkError" datatype="html"><source>Authentication service error. Please try again.</source></trans-unit><trans-unit id="errors.webhookVerificationFailed" datatype="html"><source>Webhook verification failed.</source></trans-unit><trans-unit id="errors.networkError" datatype="html"><source>Network error. Please check your connection.</source></trans-unit><trans-unit id="errors.badRequest" datatype="html"><source>Bad request. Please check your input.</source></trans-unit><trans-unit id="errors.unknown" datatype="html"><source>An unknown error occurred.</source></trans-unit>
-</body>
+    </body>
   </file>
 </xliff>

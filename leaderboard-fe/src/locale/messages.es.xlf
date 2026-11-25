@@ -240,6 +240,18 @@
           <context context-type="linenumber">164,166</context>
         </context-group>
       <target>Revocar</target></trans-unit>
+      <trans-unit id="apiKeys.leaderboards" datatype="html">
+        <source>Leaderboards</source>
+      <target>Clasificaciones</target></trans-unit>
+      <trans-unit id="apiKeys.loadingLeaderboards" datatype="html">
+        <source>Loading leaderboards...</source>
+      <target>Cargando clasificaciones...</target></trans-unit>
+      <trans-unit id="apiKeys.noLeaderboards" datatype="html">
+        <source>This game has no leaderboards yet.</source>
+      <target>Este juego aún no tiene clasificaciones.</target></trans-unit>
+      <trans-unit id="apiKeys.keyLeaderboards" datatype="html">
+        <source>Leaderboards</source>
+      <target>Clasificaciones</target></trans-unit>
       <trans-unit id="auth.account.eyebrow" datatype="html">
         <source>Account Settings</source>
         <context-group purpose="location">

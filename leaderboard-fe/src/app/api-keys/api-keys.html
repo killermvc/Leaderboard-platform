@@ -40,6 +40,9 @@
 					</button>
 				</div>
 				<p class="key-hint">{{ keyNameLabel() }} "{{ created.name }}" · {{ createdLabel() }} {{ formatDate(created.createdAt) }}</p>
+				<p class="key-hint">
+					<span i18n="@@apiKeys.keyLeaderboards">Leaderboards</span>: {{ leaderboardNames(created.leaderboardIds) }}
+				</p>
 				<button class="btn-done" (click)="dismissCreatedKey()" i18n="@@apiKeys.done">Done</button>
 			</section>
 		}
@@ -80,6 +83,26 @@
 					</label>
 				</fieldset>
 
+				<fieldset class="permissions-group">
+					<legend i18n="@@apiKeys.leaderboards">Leaderboards</legend>
+					@if (leaderboardsLoading()) {
+						<p i18n="@@apiKeys.loadingLeaderboards">Loading leaderboards...</p>
+					} @else if (leaderboards().length === 0) {
+						<p i18n="@@apiKeys.noLeaderboards">This game has no leaderboards yet.</p>
+					} @else {
+						@for (leaderboard of leaderboards(); track leaderboard.id) {
+							<label class="checkbox-label">
+								<input
+									type="checkbox"
+									[checked]="selectedLeaderboardIds().includes(leaderboard.id)"
+									(change)="toggleLeaderboard(leaderboard.id, !!$any($event.target).checked)"
+								/>
+								<span>{{ leaderboard.name }}</span>
+							</label>
+						}
+					}
+				</fieldset>
+
 				<div class="form-group">
 					<label for="key-expires" i18n="@@apiKeys.expiresAt">Expires At <span class="optional">(optional)</span></label>
 					<input
@@ -94,7 +117,7 @@
 					<div class="error-message">{{ generateError() }}</div>
 				}
 
-				<button class="btn-primary" (click)="generateKey()" [disabled]="generating() || !keyName().trim()">
+				<button class="btn-primary" (click)="generateKey()" [disabled]="generating() || leaderboardsLoading() || !leaderboards().length || !selectedLeaderboardIds().length || !keyName().trim()">
 					@if (generating()) {
 						<span i18n="@@apiKeys.generating">Generating...</span>
 					} @else {
@@ -127,6 +150,9 @@
 								<div class="key-dates">
 									<span class="key-date">{{ createdLabel() }} {{ formatDate(key.createdAt) }}</span>
 									<span class="key-date">{{ lastUsedLabel() }} {{ formatDate(key.lastUsedAt) }}</span>
+									<span class="key-date">
+										<span i18n="@@apiKeys.keyLeaderboards">Leaderboards</span>: {{ leaderboardNames(key.leaderboardIds) }}
+									</span>
 									@if (key.expiresAt) {
 										<span class="key-date">{{ expiresLabel() }} {{ formatDate(key.expiresAt) }}</span>
 									}

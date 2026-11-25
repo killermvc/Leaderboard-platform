@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal, computed } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -12,24 +12,29 @@ import {
 import { GameService, Game } from '../core/game-service';
 import { AuthService } from '../core/auth-service';
 import { TranslationService } from '../core/translation.service';
+import { Leaderboard, LeaderboardService } from '../core/leaderboard-service';
 
 @Component({
   selector: 'app-api-keys',
-  standalone: true,
   imports: [CommonModule, RouterLink, FormsModule],
   templateUrl: './api-keys.html',
   styleUrl: './api-keys.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ApiKeysComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private apiKeyService = inject(ApiKeyService);
+  private leaderboardService = inject(LeaderboardService);
   private gameService = inject(GameService);
   private authService = inject(AuthService);
   private translationService = inject(TranslationService);
 
   game = signal<Game | null>(null);
   keys = signal<ApiKeyInfo[]>([]);
+  leaderboards = signal<Leaderboard[]>([]);
+  selectedLeaderboardIds = signal<number[]>([]);
+  leaderboardsLoading = signal(true);
   loading = signal(true);
   error = signal<string | null>(null);
   authorized = signal(true);
@@ -75,7 +80,22 @@ export class ApiKeysComponent implements OnInit {
 
     this.loading.set(true);
     this.loadGame(gameId);
+    this.loadLeaderboards(gameId);
     this.checkPermissions(gameId);
+  }
+
+  private loadLeaderboards(gameId: number) {
+    this.leaderboardService.getByGame(gameId).subscribe({
+      next: (leaderboards) => {
+        this.leaderboards.set(leaderboards);
+        this.leaderboardsLoading.set(false);
+      },
+      error: (err) => {
+        console.error('Failed to load game leaderboards', err);
+        this.generateError.set('Failed to load game leaderboards.');
+        this.leaderboardsLoading.set(false);
+      }
+    });
   }
 
   private loadGame(gameId: number) {
@@ -129,8 +149,12 @@ export class ApiKeysComponent implements OnInit {
   generateKey() {
     const gameId = this.game()?.id;
     const name = this.keyName().trim();
-    if (!gameId || !name) {
-      this.generateError.set('A name for the api key is required.');
+    if (!gameId || !name || this.selectedLeaderboardIds().length === 0) {
+      this.generateError.set(
+        !name
+          ? 'A name for the api key is required.'
+          : 'Select at least one leaderboard for this api key.'
+      );
       return;
     }
 
@@ -144,6 +168,7 @@ export class ApiKeysComponent implements OnInit {
       Name: name,
       GameId: gameId,
       Permissions: permissions,
+      LeaderboardIds: this.selectedLeaderboardIds(),
       ExpiresAt: this.expiresAt() || null,
     };
 
@@ -168,6 +193,21 @@ export class ApiKeysComponent implements OnInit {
         this.generating.set(false);
       }
     });
+  }
+
+  toggleLeaderboard(leaderboardId: number, checked: boolean) {
+    this.selectedLeaderboardIds.update((ids) =>
+      checked
+        ? ids.includes(leaderboardId) ? ids : [...ids, leaderboardId]
+        : ids.filter((id) => id !== leaderboardId)
+    );
+  }
+
+  leaderboardNames(leaderboardIds: number[]): string {
+    const names = this.leaderboards()
+      .filter((leaderboard) => leaderboardIds.includes(leaderboard.id))
+      .map((leaderboard) => leaderboard.name);
+    return names.join(', ');
   }
 
   revokeKey(id: number) {

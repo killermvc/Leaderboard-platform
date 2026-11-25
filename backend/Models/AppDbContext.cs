@@ -43,6 +43,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 			.HasIndex(leaderboard => new { leaderboard.GameId, leaderboard.Name })
 			.IsUnique();
 
+		modelBuilder.Entity<ApiKey>()
+			.HasMany(key => key.Leaderboards)
+			.WithMany()
+			.UsingEntity(join => join.ToTable("ApiKeyLeaderboards"));
+
 		modelBuilder.Entity<Game>()
 			.HasOne(g => g.Owner)
 			.WithMany()
