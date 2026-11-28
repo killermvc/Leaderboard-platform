@@ -16,6 +16,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 	public DbSet<ClerkWebhookEvent> ClerkWebhookEvents { get; set; } = null!;
 	public DbSet<Leaderboard> Leaderboards { get; set; } = null!;
 	public DbSet<PlayerReport> PlayerReports { get; set; } = null!;
+	public DbSet<FriendRequest> FriendRequests { get; set; } = null!;
+	public DbSet<Friendship> Friendships { get; set; } = null!;
+	public DbSet<UserBlock> UserBlocks { get; set; } = null!;
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
@@ -188,6 +191,54 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
 		modelBuilder.Entity<PlayerReport>()
 			.HasIndex(report => report.Status);
+
+		modelBuilder.Entity<FriendRequest>()
+			.HasOne(request => request.SenderUser)
+			.WithMany()
+			.HasForeignKey(request => request.SenderUserId)
+			.OnDelete(DeleteBehavior.Cascade);
+
+		modelBuilder.Entity<FriendRequest>()
+			.HasOne(request => request.RecipientUser)
+			.WithMany()
+			.HasForeignKey(request => request.RecipientUserId)
+			.OnDelete(DeleteBehavior.Cascade);
+
+		modelBuilder.Entity<FriendRequest>()
+			.HasIndex(request => new { request.SenderUserId, request.RecipientUserId })
+			.IsUnique();
+
+		modelBuilder.Entity<Friendship>()
+			.HasOne(friendship => friendship.User1)
+			.WithMany()
+			.HasForeignKey(friendship => friendship.UserId1)
+			.OnDelete(DeleteBehavior.Cascade);
+
+		modelBuilder.Entity<Friendship>()
+			.HasOne(friendship => friendship.User2)
+			.WithMany()
+			.HasForeignKey(friendship => friendship.UserId2)
+			.OnDelete(DeleteBehavior.Cascade);
+
+		modelBuilder.Entity<Friendship>()
+			.HasIndex(friendship => new { friendship.UserId1, friendship.UserId2 })
+			.IsUnique();
+
+		modelBuilder.Entity<UserBlock>()
+			.HasOne(block => block.BlockerUser)
+			.WithMany()
+			.HasForeignKey(block => block.BlockerUserId)
+			.OnDelete(DeleteBehavior.Cascade);
+
+		modelBuilder.Entity<UserBlock>()
+			.HasOne(block => block.BlockedUser)
+			.WithMany()
+			.HasForeignKey(block => block.BlockedUserId)
+			.OnDelete(DeleteBehavior.Cascade);
+
+		modelBuilder.Entity<UserBlock>()
+			.HasIndex(block => new { block.BlockerUserId, block.BlockedUserId })
+			.IsUnique();
     }
 }
 

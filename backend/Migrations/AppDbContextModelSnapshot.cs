@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261128212155_AddPlayerReports";
+    public override string LastMigrationId => "20261128223018_AddPlatformRelationships";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -104,6 +104,60 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id");
 
                 b.ToTable("ClerkWebhookEvents");
+            });
+
+        modelBuilder.Entity("Leaderboard.Models.FriendRequest", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(id);
+
+                b.Property<int>("RecipientUserId")
+                    .HasColumnType("int");
+
+                b.Property<int>("SenderUserId")
+                    .HasColumnType("int");
+
+                b.Property<DateTime>("SentAt")
+                    .HasColumnType("datetime(6)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("RecipientUserId");
+
+                b.HasIndex("SenderUserId", "RecipientUserId")
+                    .IsUnique();
+
+                b.ToTable("FriendRequests");
+            });
+
+        modelBuilder.Entity("Leaderboard.Models.Friendship", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(id);
+
+                b.Property<DateTime>("AcceptedAt")
+                    .HasColumnType("datetime(6)");
+
+                b.Property<int>("UserId1")
+                    .HasColumnType("int");
+
+                b.Property<int>("UserId2")
+                    .HasColumnType("int");
+
+                b.HasKey("Id");
+
+                b.HasIndex("UserId2");
+
+                b.HasIndex("UserId1", "UserId2")
+                    .IsUnique();
+
+                b.ToTable("Friendships");
             });
 
         modelBuilder.Entity("Leaderboard.Models.Game", b =>
@@ -396,6 +450,33 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("Users");
             });
 
+        modelBuilder.Entity("Leaderboard.Models.UserBlock", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(id);
+
+                b.Property<int>("BlockedUserId")
+                    .HasColumnType("int");
+
+                b.Property<int>("BlockerUserId")
+                    .HasColumnType("int");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("datetime(6)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("BlockedUserId");
+
+                b.HasIndex("BlockerUserId", "BlockedUserId")
+                    .IsUnique();
+
+                b.ToTable("UserBlocks");
+            });
+
         modelBuilder.Entity("Leaderboard.Models.UserRole", b =>
             {
                 b.Property<int>("UserId")
@@ -441,6 +522,44 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
 
                 b.Navigation("Game");
+            });
+
+        modelBuilder.Entity("Leaderboard.Models.FriendRequest", b =>
+            {
+                b.HasOne("Leaderboard.Models.User", "RecipientUser")
+                    .WithMany()
+                    .HasForeignKey("RecipientUserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Leaderboard.Models.User", "SenderUser")
+                    .WithMany()
+                    .HasForeignKey("SenderUserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("RecipientUser");
+
+                b.Navigation("SenderUser");
+            });
+
+        modelBuilder.Entity("Leaderboard.Models.Friendship", b =>
+            {
+                b.HasOne("Leaderboard.Models.User", "User1")
+                    .WithMany()
+                    .HasForeignKey("UserId1")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Leaderboard.Models.User", "User2")
+                    .WithMany()
+                    .HasForeignKey("UserId2")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("User1");
+
+                b.Navigation("User2");
             });
 
         modelBuilder.Entity("Leaderboard.Models.Game", b =>
@@ -546,6 +665,25 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("ReviewedBy");
 
                 b.Navigation("User");
+            });
+
+        modelBuilder.Entity("Leaderboard.Models.UserBlock", b =>
+            {
+                b.HasOne("Leaderboard.Models.User", "BlockedUser")
+                    .WithMany()
+                    .HasForeignKey("BlockedUserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Leaderboard.Models.User", "BlockerUser")
+                    .WithMany()
+                    .HasForeignKey("BlockerUserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("BlockedUser");
+
+                b.Navigation("BlockerUser");
             });
 
         modelBuilder.Entity("Leaderboard.Models.UserRole", b =>
