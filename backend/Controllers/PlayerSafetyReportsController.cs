@@ -125,6 +125,100 @@ public class PlayerSafetyReportsController(
         }
     }
 
+    [HttpGet("admin/queue")]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> GetAdminQueue(
+        [FromQuery] int limit = 20,
+        [FromQuery] int offset = 0)
+    {
+        if (User.GetApiKeyId().HasValue)
+            return Unauthorized(new { message = "API-key principals cannot review player reports." });
+        List<PlayerReportReviewerDto> reports =
+            await _reportService.GetAdminQueueAsync(limit, offset);
+        return Ok(reports);
+    }
+
+    [HttpGet("admin/{id:int}")]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> GetAdminDetail(int id)
+    {
+        if (User.GetApiKeyId().HasValue)
+            return Unauthorized(new { message = "API-key principals cannot review player reports." });
+        if (!TryGetReporterId(out int adminUserId))
+            return Unauthorized(new { message = "A valid platform user identity is required." });
+
+        try
+        {
+            PlayerReportReviewerDto? report =
+                await _reportService.GetAdminDetailAsync(adminUserId, id);
+            return report is null
+                ? NotFound(new { message = "Report was not found." })
+                : Ok(report);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
+    [HttpPost("admin/{id:int}/begin-review")]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> BeginReview(int id)
+    {
+        if (User.GetApiKeyId().HasValue)
+            return Unauthorized(new { message = "API-key principals cannot review player reports." });
+        if (!TryGetReporterId(out int adminUserId))
+            return Unauthorized(new { message = "A valid platform user identity is required." });
+
+        try
+        {
+            PlayerReportReviewerDto? report =
+                await _reportService.BeginReviewAsync(adminUserId, id);
+            return report is null
+                ? NotFound(new { message = "Report was not found." })
+                : Ok(report);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
+    [HttpPost("admin/{id:int}/close")]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> Close(
+        int id,
+        [FromBody] PlayerReportCloseDto? request)
+    {
+        if (User.GetApiKeyId().HasValue)
+            return Unauthorized(new { message = "API-key principals cannot review player reports." });
+        if (!TryGetReporterId(out int adminUserId))
+            return Unauthorized(new { message = "A valid platform user identity is required." });
+        if (request is null)
+            return BadRequest(new { message = "A close resolution and internal note are required." });
+
+        try
+        {
+            PlayerReportReviewerDto? report =
+                await _reportService.CloseAsync(
+                    adminUserId,
+                    id,
+                    request.Resolution,
+                    request.InternalNote);
+            return report is null
+                ? NotFound(new { message = "Report was not found." })
+                : Ok(report);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
     private bool TryGetReporterId(out int reporterUserId)
     {
         string? localUserId = User.FindFirstValue(ClaimTypes.Name);

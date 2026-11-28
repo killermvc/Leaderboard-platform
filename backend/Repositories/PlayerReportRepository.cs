@@ -51,4 +51,19 @@ public class PlayerReportRepository(AppDbContext context) : IPlayerReportReposit
         _context.PlayerReports.Remove(report);
         await _context.SaveChangesAsync();
     }
+
+    public Task<List<PlayerReport>> GetAdminQueueAsync(int limit, int offset)
+    {
+        return _context.PlayerReports
+            .OrderBy(report => report.Status)
+            .ThenByDescending(report => report.SubmittedAt)
+            .Skip(offset)
+            .Take(limit)
+            .ToListAsync();
+    }
+
+    public Task<PlayerReport?> GetByIdAsync(int reportId)
+    {
+        return _context.PlayerReports.FirstOrDefaultAsync(report => report.Id == reportId);
+    }
 }

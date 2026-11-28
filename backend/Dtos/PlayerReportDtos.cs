@@ -32,3 +32,25 @@ public class PlayerReportNoteUpdateDto
 {
     public string? Note { get; set; }
 }
+
+public class PlayerReportReviewerDto
+{
+    public int Id { get; set; }
+    public int ReporterUserId { get; set; }
+    public int TargetUserId { get; set; }
+    public int? GameId { get; set; }
+    public PlayerReportReason Reason { get; set; }
+    public string? Note { get; set; }
+    public PlayerReportStatus Status { get; set; }
+    public PlayerReportResolution? Resolution { get; set; }
+    public string? InternalNote { get; set; }
+    public DateTime SubmittedAt { get; set; }
+    public DateTime? ReviewedAt { get; set; }
+    public DateTime? ClosedAt { get; set; }
+}
+
+public class PlayerReportCloseDto
+{
+    public PlayerReportResolution Resolution { get; set; }
+    public string? InternalNote { get; set; }
+}

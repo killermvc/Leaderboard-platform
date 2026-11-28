@@ -109,4 +109,89 @@ public class PlayerReportService(
             ClosedAt = report.ClosedAt
         };
     }
+
+    public async Task<List<PlayerReportReviewerDto>> GetAdminQueueAsync(int limit, int offset)
+    {
+        List<PlayerReport> reports =
+            await _reportRepository.GetAdminQueueAsync(Math.Clamp(limit, 1, 100), Math.Max(0, offset));
+        return reports.Select(ToReviewerDto).ToList();
+    }
+
+    public async Task<PlayerReportReviewerDto?> BeginReviewAsync(int adminUserId, int reportId)
+    {
+        PlayerReport? report = await _reportRepository.GetByIdAsync(reportId);
+        if (report is null)
+            return null;
+        if (report.TargetUserId == adminUserId)
+            throw new InvalidOperationException("An Admin cannot review a report about themselves.");
+        if (report.Status == PlayerReportStatus.Closed)
+            throw new InvalidOperationException("A closed report cannot be reopened.");
+        if (report.Status == PlayerReportStatus.New)
+        {
+            report.Status = PlayerReportStatus.InReview;
+            report.ReviewedByUserId = adminUserId;
+            report.ReviewedAt = DateTime.UtcNow;
+            report.UpdatedAt = report.ReviewedAt;
+            await _reportRepository.UpdateAsync(report);
+        }
+        return ToReviewerDto(report);
+    }
+
+    public async Task<PlayerReportReviewerDto?> CloseAsync(
+        int adminUserId,
+        int reportId,
+        PlayerReportResolution resolution,
+        string? internalNote)
+    {
+        if (!Enum.IsDefined(resolution))
+            throw new ArgumentException("A valid close resolution is required.", nameof(resolution));
+        if (string.IsNullOrWhiteSpace(internalNote))
+            throw new ArgumentException("An internal close note is required.", nameof(internalNote));
+
+        PlayerReport? report = await _reportRepository.GetByIdAsync(reportId);
+        if (report is null)
+            return null;
+        if (report.TargetUserId == adminUserId)
+            throw new InvalidOperationException("An Admin cannot review a report about themselves.");
+        if (report.Status != PlayerReportStatus.InReview)
+            throw new InvalidOperationException("Only reports in review can be closed.");
+
+        report.Status = PlayerReportStatus.Closed;
+        report.Resolution = resolution;
+        report.InternalNote = internalNote.Trim();
+        report.ReviewedByUserId = adminUserId;
+        report.ClosedAt = DateTime.UtcNow;
+        report.UpdatedAt = report.ClosedAt;
+        await _reportRepository.UpdateAsync(report);
+        return ToReviewerDto(report);
+    }
+
+    public async Task<PlayerReportReviewerDto?> GetAdminDetailAsync(int adminUserId, int reportId)
+    {
+        PlayerReport? report = await _reportRepository.GetByIdAsync(reportId);
+        if (report is null)
+            return null;
+        if (report.TargetUserId == adminUserId)
+            throw new InvalidOperationException("An Admin cannot inspect a report about themselves.");
+        return ToReviewerDto(report);
+    }
+
+    private static PlayerReportReviewerDto ToReviewerDto(PlayerReport report)
+    {
+        return new PlayerReportReviewerDto
+        {
+            Id = report.Id,
+            ReporterUserId = report.ReporterUserId,
+            TargetUserId = report.TargetUserId,
+            GameId = report.GameId,
+            Reason = report.Reason,
+            Note = report.Note,
+            Status = report.Status,
+            Resolution = report.Resolution,
+            InternalNote = report.InternalNote,
+            SubmittedAt = report.SubmittedAt,
+            ReviewedAt = report.ReviewedAt,
+            ClosedAt = report.ClosedAt
+        };
+    }
 }

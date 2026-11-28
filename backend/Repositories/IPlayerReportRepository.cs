@@ -10,4 +10,6 @@ public interface IPlayerReportRepository
     Task<PlayerReport?> GetOwnedAsync(int reportId, int reporterUserId);
     Task<PlayerReport> UpdateAsync(PlayerReport report);
     Task DeleteAsync(PlayerReport report);
+    Task<List<PlayerReport>> GetAdminQueueAsync(int limit, int offset);
+    Task<PlayerReport?> GetByIdAsync(int reportId);
 }

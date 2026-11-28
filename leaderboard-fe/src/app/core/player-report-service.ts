@@ -13,6 +13,21 @@ export interface PlayerReportReporter {
   closedAt?: string | null;
 }
 
+export interface PlayerReportReviewer {
+  id: number;
+  reporterUserId: number;
+  targetUserId: number;
+  gameId?: number | null;
+  reason: number;
+  note?: string | null;
+  status: number;
+  resolution?: number | null;
+  internalNote?: string | null;
+  submittedAt: string;
+  reviewedAt?: string | null;
+  closedAt?: string | null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class PlayerReportService {
   private readonly http = inject(HttpClient);
@@ -33,5 +48,26 @@ export class PlayerReportService {
     return this.http.post<{ message: string }>(
       `${this.baseUrl}/${reportId}/withdraw`,
       {});
+  }
+
+  getAdminQueue(limit = 20, offset = 0): Observable<PlayerReportReviewer[]> {
+    return this.http.get<PlayerReportReviewer[]>(
+      `${this.baseUrl}/admin/queue`,
+      { params: { limit, offset } });
+  }
+
+  beginReview(reportId: number): Observable<PlayerReportReviewer> {
+    return this.http.post<PlayerReportReviewer>(
+      `${this.baseUrl}/admin/${reportId}/begin-review`,
+      {});
+  }
+
+  closeReport(
+    reportId: number,
+    resolution: number,
+    internalNote: string): Observable<PlayerReportReviewer> {
+    return this.http.post<PlayerReportReviewer>(
+      `${this.baseUrl}/admin/${reportId}/close`,
+      { resolution, internalNote });
   }
 }

@@ -134,6 +134,41 @@ public class PlayerReportControllerTests
         service.Verify(item => item.WithdrawAsync(8, 12), Times.Once);
     }
 
+    [Fact]
+    public async Task BeginReview_WithApiKeyPrincipal_ReturnsUnauthorized()
+    {
+        var service = new Mock<IPlayerReportService>();
+        var controller = CreateController(service, "8");
+        controller.HttpContext.User = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(ApiKeyClaims.KeyId, "42")], "ApiKey"));
+
+        var result = await controller.BeginReview(12);
+
+        Assert.IsType<UnauthorizedObjectResult>(result);
+        service.Verify(item => item.BeginReviewAsync(
+            It.IsAny<int>(), It.IsAny<int>()),
+            Times.Never);
+    }
+
+    [Fact]
+    public async Task BeginReview_AsAdmin_ReturnsReviewerDto()
+    {
+        var service = new Mock<IPlayerReportService>();
+        service.Setup(item => item.BeginReviewAsync(8, 12))
+            .ReturnsAsync(new PlayerReportReviewerDto
+            {
+                Id = 12,
+                ReporterUserId = 4,
+                TargetUserId = 9,
+                Status = Models.PlayerReportStatus.InReview
+            });
+        var controller = CreateController(service, "8");
+
+        var result = await controller.BeginReview(12);
+
+        Assert.IsType<OkObjectResult>(result);
+    }
+
     private static PlayerSafetyReportsController CreateController(
         Mock<IPlayerReportService> service,
         string userId)

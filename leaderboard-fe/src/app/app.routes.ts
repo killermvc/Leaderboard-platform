@@ -112,6 +112,12 @@ export const routes: Routes = [
     canActivate: [requireAuth]
   },
   {
+    path: 'admin/reports',
+    loadComponent: () => import('./reports/admin-report-queue/admin-report-queue')
+      .then(module => module.AdminReportQueueComponent),
+    canActivate: [requireAuth]
+  },
+  {
     path: '',
     component: HomePage
   }
