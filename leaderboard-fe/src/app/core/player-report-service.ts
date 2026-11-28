@@ -34,6 +34,17 @@ export class PlayerReportService {
   private readonly baseUrl =
     `${environment.apiUrl.replace(/\/auth$/, '')}/player-safety/reports`;
 
+  submit(request: {
+    targetUserId: number;
+    reason: number;
+    note: string | null;
+    gameId: number | null;
+  }): Observable<{ id: number; status: number; submittedAt: string }> {
+    return this.http.post<{ id: number; status: number; submittedAt: string }>(
+      this.baseUrl,
+      request);
+  }
+
   getMine(): Observable<PlayerReportReporter[]> {
     return this.http.get<PlayerReportReporter[]>(`${this.baseUrl}/mine`);
   }

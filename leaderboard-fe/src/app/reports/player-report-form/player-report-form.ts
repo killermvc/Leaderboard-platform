@@ -2,8 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { HttpClient } from '@angular/common/http';
-import { environment } from '../../../environments/environment';
+import { PlayerReportService } from '../../core/player-report-service';
 
 interface PlayerReportReceipt {
   id: number;
@@ -61,7 +60,7 @@ interface PlayerReportReceipt {
 })
 export class PlayerReportFormComponent {
   private readonly formBuilder = inject(FormBuilder);
-  private readonly http = inject(HttpClient);
+  private readonly reportService = inject(PlayerReportService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
@@ -89,15 +88,12 @@ export class PlayerReportFormComponent {
     const raw = this.form.getRawValue();
     this.submitting.set(true);
     this.error.set(null);
-    this.http.post<PlayerReportReceipt>(
-      `${environment.apiUrl.replace(/\/auth$/, '')}/player-safety/reports`,
-      {
+    this.reportService.submit({
         targetUserId,
         reason: Number(raw.reason),
         note: raw.note.trim() || null,
         gameId: null
-      }
-    ).subscribe({
+      }).subscribe({
       next: receipt => {
         this.receipt.set(receipt);
         this.submitting.set(false);

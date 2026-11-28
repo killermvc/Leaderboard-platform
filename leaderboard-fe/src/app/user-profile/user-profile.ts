@@ -18,7 +18,7 @@ export class UserProfileComponent implements OnInit {
   private route = inject(ActivatedRoute);
   public router = inject(Router);
   private clerk = inject(ClerkService);
-  private auth = inject(AuthService);
+  public auth = inject(AuthService);
   private translationService = inject(TranslationService);
 
   userProfile = signal<UserProfile | null>(null);
@@ -70,6 +70,14 @@ export class UserProfileComponent implements OnInit {
 
   viewLeaderboard(gameId: number, leaderboardId: number) {
     this.router.navigate(['/games', gameId], { queryParams: { leaderboardId } });
+  }
+
+  openReportForm(): void {
+    const profile = this.userProfile();
+    if (profile === null || this.auth.currentUserIdSig() === profile.id) {
+      return;
+    }
+    this.router.navigate(['/reports/player', profile.id]);
   }
 
   getTimeAgo(dateString: string): string {
