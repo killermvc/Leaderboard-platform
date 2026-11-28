@@ -23,4 +23,32 @@ public class PlayerReportRepository(AppDbContext context) : IPlayerReportReposit
         await _context.SaveChangesAsync();
         return report;
     }
+
+    public Task<List<PlayerReport>> GetByReporterAsync(int reporterUserId)
+    {
+        return _context.PlayerReports
+            .Where(report => report.ReporterUserId == reporterUserId)
+            .OrderByDescending(report => report.SubmittedAt)
+            .ToListAsync();
+    }
+
+    public Task<PlayerReport?> GetOwnedAsync(int reportId, int reporterUserId)
+    {
+        return _context.PlayerReports
+            .FirstOrDefaultAsync(report =>
+                report.Id == reportId &&
+                report.ReporterUserId == reporterUserId);
+    }
+
+    public async Task<PlayerReport> UpdateAsync(PlayerReport report)
+    {
+        await _context.SaveChangesAsync();
+        return report;
+    }
+
+    public async Task DeleteAsync(PlayerReport report)
+    {
+        _context.PlayerReports.Remove(report);
+        await _context.SaveChangesAsync();
+    }
 }

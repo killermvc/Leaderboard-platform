@@ -91,6 +91,49 @@ public class PlayerReportControllerTests
         Assert.IsType<BadRequestObjectResult>(result);
     }
 
+    [Fact]
+    public async Task GetMine_WithJwtIdentity_ReturnsOwnerScopedReports()
+    {
+        var service = new Mock<IPlayerReportService>();
+        service.Setup(item => item.GetOwnAsync(8))
+            .ReturnsAsync([]);
+        var controller = CreateController(service, "8");
+
+        var result = await controller.GetMine();
+
+        Assert.IsType<OkObjectResult>(result);
+        service.Verify(item => item.GetOwnAsync(8), Times.Once);
+    }
+
+    [Fact]
+    public async Task UpdateNote_WithAnotherOwnerReport_ReturnsNotFound()
+    {
+        var service = new Mock<IPlayerReportService>();
+        service.Setup(item => item.UpdateNoteAsync(8, 12, "updated"))
+            .ReturnsAsync((PlayerReportReporterDto?)null);
+        var controller = CreateController(service, "8");
+
+        var result = await controller.UpdateNote(12, new PlayerReportNoteUpdateDto
+        {
+            Note = "updated"
+        });
+
+        Assert.IsType<NotFoundObjectResult>(result);
+    }
+
+    [Fact]
+    public async Task Withdraw_WithNewReport_ClosesAsNoAction()
+    {
+        var service = new Mock<IPlayerReportService>();
+        service.Setup(item => item.WithdrawAsync(8, 12)).ReturnsAsync(true);
+        var controller = CreateController(service, "8");
+
+        var result = await controller.Withdraw(12);
+
+        Assert.IsType<OkObjectResult>(result);
+        service.Verify(item => item.WithdrawAsync(8, 12), Times.Once);
+    }
+
     private static PlayerSafetyReportsController CreateController(
         Mock<IPlayerReportService> service,
         string userId)

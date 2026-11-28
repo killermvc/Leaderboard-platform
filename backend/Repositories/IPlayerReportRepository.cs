@@ -6,4 +6,8 @@ public interface IPlayerReportRepository
 {
     Task<PlayerReport?> GetOpenPairAsync(int reporterUserId, int targetUserId);
     Task<PlayerReport> CreateAsync(PlayerReport report);
+    Task<List<PlayerReport>> GetByReporterAsync(int reporterUserId);
+    Task<PlayerReport?> GetOwnedAsync(int reportId, int reporterUserId);
+    Task<PlayerReport> UpdateAsync(PlayerReport report);
+    Task DeleteAsync(PlayerReport report);
 }

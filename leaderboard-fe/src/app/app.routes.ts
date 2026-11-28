@@ -106,6 +106,12 @@ export const routes: Routes = [
     canActivate: [requireAuth]
   },
   {
+    path: 'reports/mine',
+    loadComponent: () => import('./reports/my-reports/my-reports')
+      .then(module => module.MyReportsComponent),
+    canActivate: [requireAuth]
+  },
+  {
     path: '',
     component: HomePage
   }

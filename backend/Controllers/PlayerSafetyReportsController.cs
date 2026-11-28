@@ -28,8 +28,7 @@ public class PlayerSafetyReportsController(
         if (!request.Reason.HasValue || !Enum.IsDefined(request.Reason.Value))
             return BadRequest(new { message = "A report category is required." });
 
-        string? localUserId = User.FindFirstValue(ClaimTypes.Name);
-        if (!int.TryParse(localUserId, out int reporterUserId))
+        if (!TryGetReporterId(out int reporterUserId))
             return Unauthorized(new { message = "A valid platform user identity is required." });
         if (request.TargetUserId == reporterUserId)
             return BadRequest(new { message = "A player cannot report themselves." });
@@ -62,5 +61,73 @@ public class PlayerSafetyReportsController(
             return StatusCode(StatusCodes.Status500InternalServerError,
                 new { message = "An unexpected error occurred." });
         }
+    }
+
+    [HttpGet("mine")]
+    [Authorize]
+    public async Task<IActionResult> GetMine()
+    {
+        if (!TryGetReporterId(out int reporterUserId))
+            return Unauthorized(new { message = "A valid platform user identity is required." });
+        if (User.GetApiKeyId().HasValue)
+            return Unauthorized(new { message = "API-key principals cannot access player reports." });
+
+        List<PlayerReportReporterDto> reports = await _reportService.GetOwnAsync(reporterUserId);
+        return Ok(reports);
+    }
+
+    [HttpPut("{id:int}/note")]
+    [Authorize]
+    public async Task<IActionResult> UpdateNote(int id, [FromBody] PlayerReportNoteUpdateDto? request)
+    {
+        if (!TryGetReporterId(out int reporterUserId))
+            return Unauthorized(new { message = "A valid platform user identity is required." });
+        if (User.GetApiKeyId().HasValue)
+            return Unauthorized(new { message = "API-key principals cannot access player reports." });
+
+        try
+        {
+            PlayerReportReporterDto? report =
+                await _reportService.UpdateNoteAsync(reporterUserId, id, request?.Note);
+            return report is null
+                ? NotFound(new { message = "Report was not found." })
+                : Ok(report);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(new { message = ex.Message });
+        }
+    }
+
+    [HttpPost("{id:int}/withdraw")]
+    [Authorize]
+    public async Task<IActionResult> Withdraw(int id)
+    {
+        if (!TryGetReporterId(out int reporterUserId))
+            return Unauthorized(new { message = "A valid platform user identity is required." });
+        if (User.GetApiKeyId().HasValue)
+            return Unauthorized(new { message = "API-key principals cannot access player reports." });
+
+        try
+        {
+            bool withdrawn = await _reportService.WithdrawAsync(reporterUserId, id);
+            return withdrawn
+                ? Ok(new { message = "Report withdrawn." })
+                : NotFound(new { message = "Report was not found." });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(new { message = ex.Message });
+        }
+    }
+
+    private bool TryGetReporterId(out int reporterUserId)
+    {
+        string? localUserId = User.FindFirstValue(ClaimTypes.Name);
+        return int.TryParse(localUserId, out reporterUserId);
     }
 }

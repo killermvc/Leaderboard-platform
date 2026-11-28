@@ -16,3 +16,19 @@ public class PlayerReportReceiptDto
     public PlayerReportStatus Status { get; set; }
     public DateTime SubmittedAt { get; set; }
 }
+
+public class PlayerReportReporterDto
+{
+    public int Id { get; set; }
+    public int TargetUserId { get; set; }
+    public PlayerReportReason Reason { get; set; }
+    public PlayerReportStatus Status { get; set; }
+    public DateTime SubmittedAt { get; set; }
+    public DateTime? UpdatedAt { get; set; }
+    public DateTime? ClosedAt { get; set; }
+}
+
+public class PlayerReportNoteUpdateDto
+{
+    public string? Note { get; set; }
+}

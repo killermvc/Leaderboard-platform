@@ -51,4 +51,62 @@ public class PlayerReportService(
             SubmittedAt = report.SubmittedAt
         };
     }
+
+    public async Task<List<PlayerReportReporterDto>> GetOwnAsync(int reporterUserId)
+    {
+        List<PlayerReport> reports = await _reportRepository.GetByReporterAsync(reporterUserId);
+        return reports.Select(ToReporterDto).ToList();
+    }
+
+    public async Task<PlayerReportReporterDto?> UpdateNoteAsync(
+        int reporterUserId,
+        int reportId,
+        string? note)
+    {
+        if (note is not null && note.Length > 500)
+            throw new ArgumentException("The optional note cannot exceed 500 UTF-16 code units.", nameof(note));
+
+        PlayerReport? report = await _reportRepository.GetOwnedAsync(reportId, reporterUserId);
+        if (report is null)
+            return null;
+        if (report.Status == PlayerReportStatus.Closed)
+            throw new InvalidOperationException("A closed report cannot be updated.");
+
+        report.Note = string.IsNullOrEmpty(note) ? null : note;
+        report.UpdatedAt = DateTime.UtcNow;
+        await _reportRepository.UpdateAsync(report);
+        return ToReporterDto(report);
+    }
+
+    public async Task<bool> WithdrawAsync(int reporterUserId, int reportId)
+    {
+        PlayerReport? report = await _reportRepository.GetOwnedAsync(reportId, reporterUserId);
+        if (report is null)
+            return false;
+        if (report.Status != PlayerReportStatus.New)
+            throw new InvalidOperationException("Only New reports can be withdrawn.");
+
+        report.Status = PlayerReportStatus.Closed;
+        report.Resolution = PlayerReportResolution.NoAction;
+        report.InternalNote = "Reporter withdrew the report while it was New.";
+        report.OpenTargetKey = null;
+        report.ClosedAt = DateTime.UtcNow;
+        report.UpdatedAt = report.ClosedAt;
+        await _reportRepository.UpdateAsync(report);
+        return true;
+    }
+
+    private static PlayerReportReporterDto ToReporterDto(PlayerReport report)
+    {
+        return new PlayerReportReporterDto
+        {
+            Id = report.Id,
+            TargetUserId = report.TargetUserId,
+            Reason = report.Reason,
+            Status = report.Status,
+            SubmittedAt = report.SubmittedAt,
+            UpdatedAt = report.UpdatedAt,
+            ClosedAt = report.ClosedAt
+        };
+    }
 }
