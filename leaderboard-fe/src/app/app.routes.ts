@@ -93,7 +93,8 @@ export const routes: Routes = [
   },
   {
     path: 'search',
-    component: SearchResults
+    component: SearchResults,
+    canActivate: [requireAuth]
   },
   {
     path: 'user/:id',

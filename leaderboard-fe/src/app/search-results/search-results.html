@@ -34,7 +34,15 @@
           <h2 i18n="@@searchResults.users">Users ({{ filteredUsers().length }})</h2>
           <div class="users-grid">
             @for (user of filteredUsers(); track user.id) {
-              <div class="user-card" (click)="viewUser(user.id)">
+              <div
+                class="user-card"
+                role="link"
+                tabindex="0"
+                [attr.aria-label]="'Open profile for ' + user.username"
+                (click)="viewUser(user.id)"
+                (keydown.enter)="viewUser(user.id)"
+                (keydown.space)="viewUser(user.id)"
+              >
                 @if (user.profileImageUrl) {
                   <img [src]="user.profileImageUrl" alt="Profile picture" class="user-avatar" i18n-alt="@@searchResults.profilePicture" />
                 } @else if (user.id === ownId() && ownAvatarUrl()) {

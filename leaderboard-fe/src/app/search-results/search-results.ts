@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal, computed } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { GameService, Game } from '../core/game-service';
@@ -13,6 +13,7 @@ import { GameCard } from '../game-card/game-card';
   imports: [CommonModule, GameCard],
   templateUrl: './search-results.html',
   styleUrl: './search-results.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SearchResults implements OnInit {
   private gameService = inject(GameService);

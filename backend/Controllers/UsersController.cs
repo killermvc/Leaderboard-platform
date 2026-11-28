@@ -1,4 +1,5 @@
 using Leaderboard.Dtos;
+using Leaderboard.Middleware;
 using Leaderboard.Models;
 using Leaderboard.Repositories;
 using Leaderboard.Services;
@@ -31,6 +32,11 @@ public sealed class UsersController(
 		[FromQuery] int limit = 20,
 		CancellationToken cancellationToken = default)
 	{
+		if (HttpContext?.User.GetApiKeyId().HasValue == true)
+		{
+			return Unauthorized(new { Message = "API-key principals cannot search registered players." });
+		}
+
 		if (string.IsNullOrWhiteSpace(q))
 		{
 			return BadRequest(new { Message = "Search query is required" });
