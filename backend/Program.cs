@@ -36,6 +36,17 @@ builder.Services.AddScoped<IApiKeyAuthorizationService, ApiKeyAuthorizationServi
 builder.Services.AddScoped<IClerkWebhookService, ClerkWebhookService>();
 builder.Services.AddScoped<IPlayerReportRepository, PlayerReportRepository>();
 builder.Services.AddScoped<IPlayerReportService, PlayerReportService>();
+builder.Services.AddOptions<PlayerReportRetentionOptions>()
+    .Bind(builder.Configuration.GetSection(PlayerReportRetentionOptions.SectionName))
+    .Validate(
+        options => !builder.Environment.IsProduction() ||
+            (options.RetentionDays.HasValue && options.RetentionDays.Value > 0),
+        "PlayerReports:RetentionDays must be a positive policy-supplied value in Production.")
+    .ValidateOnStart();
+if (builder.Environment.IsProduction())
+{
+    builder.Services.AddHostedService<PlayerReportRetentionService>();
+}
 builder.Services.AddHttpClient<IClerkDirectoryService, ClerkDirectoryService>();
 
 builder.Services.AddLogging(loggingBuilder =>

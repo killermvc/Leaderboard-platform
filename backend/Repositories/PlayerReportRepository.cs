@@ -66,4 +66,19 @@ public class PlayerReportRepository(AppDbContext context) : IPlayerReportReposit
     {
         return _context.PlayerReports.FirstOrDefaultAsync(report => report.Id == reportId);
     }
+
+    public async Task<int> PurgeClosedBeforeAsync(DateTime cutoff)
+    {
+        List<PlayerReport> expired = await _context.PlayerReports
+        .Where(report =>
+            report.Status == PlayerReportStatus.Closed &&
+            report.ClosedAt != null &&
+            report.ClosedAt < cutoff)
+        .ToListAsync();
+        if (expired.Count == 0)
+        return 0;
+        _context.PlayerReports.RemoveRange(expired);
+        await _context.SaveChangesAsync();
+        return expired.Count;
+    }
 }

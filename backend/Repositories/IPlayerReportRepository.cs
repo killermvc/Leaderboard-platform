@@ -12,4 +12,5 @@ public interface IPlayerReportRepository
     Task DeleteAsync(PlayerReport report);
     Task<List<PlayerReport>> GetAdminQueueAsync(int limit, int offset);
     Task<PlayerReport?> GetByIdAsync(int reportId);
+    Task<int> PurgeClosedBeforeAsync(DateTime cutoff);
 }

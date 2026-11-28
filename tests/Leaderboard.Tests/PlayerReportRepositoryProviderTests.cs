@@ -56,12 +56,13 @@ public class PlayerReportRepositoryProviderTests
 
             Assert.Equal(1, successes);
 
-            PlayerReport open = await first.PlayerReports
+            await using var closeContext = CreateContext(connectionString);
+            PlayerReport open = await closeContext.PlayerReports
                 .FirstAsync(report => report.OpenTargetKey == openKey);
             open.Status = PlayerReportStatus.Closed;
             open.ClosedAt = DateTime.UtcNow;
             open.OpenTargetKey = null;
-            await first.SaveChangesAsync();
+            await closeContext.SaveChangesAsync();
 
             await using var later = CreateContext(connectionString);
             later.PlayerReports.Add(NewReport(reporter.Id, target.Id, openKey));
