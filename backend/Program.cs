@@ -34,6 +34,8 @@ builder.Services.AddScoped<IApiKeyRepository, ApiKeyRepository>();
 builder.Services.AddScoped<IApiKeyService, ApiKeyService>();
 builder.Services.AddScoped<IApiKeyAuthorizationService, ApiKeyAuthorizationService>();
 builder.Services.AddScoped<IClerkWebhookService, ClerkWebhookService>();
+builder.Services.AddScoped<IPlayerReportRepository, PlayerReportRepository>();
+builder.Services.AddScoped<IPlayerReportService, PlayerReportService>();
 builder.Services.AddHttpClient<IClerkDirectoryService, ClerkDirectoryService>();
 
 builder.Services.AddLogging(loggingBuilder =>

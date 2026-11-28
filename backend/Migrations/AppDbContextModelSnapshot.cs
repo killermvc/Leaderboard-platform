@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261125200023_ScopeApiKeysToLeaderboards";
+    public override string LastMigrationId => "20261128212155_AddPlayerReports";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -203,6 +203,76 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("Leaderboards");
+            });
+
+        modelBuilder.Entity("Leaderboard.Models.PlayerReport", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(id);
+
+                b.Property<DateTime?>("ClosedAt")
+                    .HasColumnType("datetime(6)");
+
+                b.Property<int?>("GameId")
+                    .HasColumnType("int");
+
+                b.Property<string>("InternalNote")
+                    .HasColumnType("longtext");
+
+                b.Property<string>("Note")
+                    .HasMaxLength(500)
+                    .HasColumnType("varchar(500)");
+
+                b.Property<string>("OpenTargetKey")
+                    .HasMaxLength(128)
+                    .HasColumnType("varchar(128)");
+
+                b.Property<int>("Reason")
+                    .HasColumnType("int");
+
+                b.Property<int>("ReporterUserId")
+                    .HasColumnType("int");
+
+                b.Property<int?>("Resolution")
+                    .HasColumnType("int");
+
+                b.Property<DateTime?>("ReviewedAt")
+                    .HasColumnType("datetime(6)");
+
+                b.Property<int?>("ReviewedByUserId")
+                    .HasColumnType("int");
+
+                b.Property<int>("Status")
+                    .HasColumnType("int");
+
+                b.Property<DateTime>("SubmittedAt")
+                    .HasColumnType("datetime(6)");
+
+                b.Property<int>("TargetUserId")
+                    .HasColumnType("int");
+
+                b.Property<DateTime?>("UpdatedAt")
+                    .HasColumnType("datetime(6)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("GameId");
+
+                b.HasIndex("OpenTargetKey")
+                    .IsUnique();
+
+                b.HasIndex("ReporterUserId");
+
+                b.HasIndex("ReviewedByUserId");
+
+                b.HasIndex("Status");
+
+                b.HasIndex("TargetUserId");
+
+                b.ToTable("PlayerReports");
             });
 
         modelBuilder.Entity("Leaderboard.Models.Role", b =>
@@ -411,6 +481,39 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
 
                 b.Navigation("Game");
+            });
+
+        modelBuilder.Entity("Leaderboard.Models.PlayerReport", b =>
+            {
+                b.HasOne("Leaderboard.Models.Game", "Game")
+                    .WithMany()
+                    .HasForeignKey("GameId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne("Leaderboard.Models.User", "ReporterUser")
+                    .WithMany()
+                    .HasForeignKey("ReporterUserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("Leaderboard.Models.User", "ReviewedByUser")
+                    .WithMany()
+                    .HasForeignKey("ReviewedByUserId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne("Leaderboard.Models.User", "TargetUser")
+                    .WithMany()
+                    .HasForeignKey("TargetUserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("Game");
+
+                b.Navigation("ReporterUser");
+
+                b.Navigation("ReviewedByUser");
+
+                b.Navigation("TargetUser");
             });
 
         modelBuilder.Entity("Leaderboard.Models.Score", b =>

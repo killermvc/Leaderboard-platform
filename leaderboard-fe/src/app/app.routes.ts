@@ -100,6 +100,12 @@ export const routes: Routes = [
     component: UserProfileComponent
   },
   {
+    path: 'reports/player/:id',
+    loadComponent: () => import('./reports/player-report-form/player-report-form')
+      .then(module => module.PlayerReportFormComponent),
+    canActivate: [requireAuth]
+  },
+  {
     path: '',
     component: HomePage
   }

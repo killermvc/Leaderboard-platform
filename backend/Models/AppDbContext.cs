@@ -15,6 +15,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 	public DbSet<ApiKey> ApiKeys { get; set; } = null!;
 	public DbSet<ClerkWebhookEvent> ClerkWebhookEvents { get; set; } = null!;
 	public DbSet<Leaderboard> Leaderboards { get; set; } = null!;
+	public DbSet<PlayerReport> PlayerReports { get; set; } = null!;
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
@@ -142,6 +143,51 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 		modelBuilder.Entity<GameModerator>()
 			.HasIndex(gm => new { gm.GameId, gm.UserId })
 			.IsUnique();
+
+		modelBuilder.Entity<PlayerReport>()
+			.Property(report => report.Note)
+			.HasMaxLength(500);
+
+		modelBuilder.Entity<PlayerReport>()
+			.Property(report => report.OpenTargetKey)
+			.HasMaxLength(128);
+
+		modelBuilder.Entity<PlayerReport>()
+			.HasOne(report => report.ReporterUser)
+			.WithMany()
+			.HasForeignKey(report => report.ReporterUserId)
+			.OnDelete(DeleteBehavior.Restrict);
+
+		modelBuilder.Entity<PlayerReport>()
+			.HasOne(report => report.TargetUser)
+			.WithMany()
+			.HasForeignKey(report => report.TargetUserId)
+			.OnDelete(DeleteBehavior.Restrict);
+
+		modelBuilder.Entity<PlayerReport>()
+			.HasOne(report => report.Game)
+			.WithMany()
+			.HasForeignKey(report => report.GameId)
+			.OnDelete(DeleteBehavior.Restrict);
+
+		modelBuilder.Entity<PlayerReport>()
+			.HasOne(report => report.ReviewedByUser)
+			.WithMany()
+			.HasForeignKey(report => report.ReviewedByUserId)
+			.OnDelete(DeleteBehavior.Restrict);
+
+		modelBuilder.Entity<PlayerReport>()
+			.HasIndex(report => report.OpenTargetKey)
+			.IsUnique();
+
+		modelBuilder.Entity<PlayerReport>()
+			.HasIndex(report => report.ReporterUserId);
+
+		modelBuilder.Entity<PlayerReport>()
+			.HasIndex(report => report.TargetUserId);
+
+		modelBuilder.Entity<PlayerReport>()
+			.HasIndex(report => report.Status);
     }
 }
 
