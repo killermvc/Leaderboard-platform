@@ -163,6 +163,8 @@ public class FriendshipsController(IFriendshipService friendshipService) : Contr
 	[Authorize]
 	public async Task<IActionResult> GetIncoming()
 	{
+		if (HttpContext?.User.GetApiKeyId().HasValue == true)
+			return Unauthorized(new { message = "API-key principals cannot view friendships." });
 		if (!TryGetLocalUserId(out int actorUserId))
 			return Unauthorized(new { message = "A valid platform user identity is required." });
 		List<FriendshipCardDto> cards = await _friendshipService.GetIncomingAsync(actorUserId);
@@ -173,6 +175,8 @@ public class FriendshipsController(IFriendshipService friendshipService) : Contr
 	[Authorize]
 	public async Task<IActionResult> GetSent()
 	{
+		if (HttpContext?.User.GetApiKeyId().HasValue == true)
+			return Unauthorized(new { message = "API-key principals cannot view friendships." });
 		if (!TryGetLocalUserId(out int actorUserId))
 			return Unauthorized(new { message = "A valid platform user identity is required." });
 		List<FriendshipCardDto> cards = await _friendshipService.GetSentAsync(actorUserId);
@@ -183,9 +187,31 @@ public class FriendshipsController(IFriendshipService friendshipService) : Contr
 	[Authorize]
 	public async Task<IActionResult> GetFriends()
 	{
+		if (HttpContext?.User.GetApiKeyId().HasValue == true)
+			return Unauthorized(new { message = "API-key principals cannot view friendships." });
 		if (!TryGetLocalUserId(out int actorUserId))
 			return Unauthorized(new { message = "A valid platform user identity is required." });
 		List<FriendshipCardDto> cards = await _friendshipService.GetFriendsAsync(actorUserId);
+		return Ok(cards);
+	}
+
+	[HttpGet]
+	[Authorize]
+	public async Task<IActionResult> GetByView([FromQuery] string? view)
+	{
+		if (HttpContext?.User.GetApiKeyId().HasValue == true)
+			return Unauthorized(new { message = "API-key principals cannot view friendships." });
+		if (!TryGetLocalUserId(out int actorUserId))
+			return Unauthorized(new { message = "A valid platform user identity is required." });
+
+		string normalized = (view ?? "friends").ToLowerInvariant();
+		List<FriendshipCardDto> cards = normalized switch
+		{
+			"incoming" => await _friendshipService.GetIncomingAsync(actorUserId),
+			"sent" => await _friendshipService.GetSentAsync(actorUserId),
+			"friends" or "accepted" => await _friendshipService.GetFriendsAsync(actorUserId),
+			_ => throw new ArgumentException("Unknown friendship view.")
+		};
 		return Ok(cards);
 	}
 
