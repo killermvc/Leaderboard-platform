@@ -27,7 +27,7 @@ public class FriendshipService(IFriendshipRepository repository) : IFriendshipSe
 			throw new KeyNotFoundException("The target player was not found or is inactive.");
 		}
 
-		if (await _repository.GetBlockAsync(actorUserId, targetUserId) is not null)
+		if (await IsBlockedEitherDirectionAsync(actorUserId, targetUserId))
 		{
 			throw new InvalidOperationException("Friend requests are blocked for this player pair.");
 		}
@@ -115,14 +115,25 @@ public class FriendshipService(IFriendshipRepository repository) : IFriendshipSe
 		{
 			throw new ArgumentException("A player cannot block themselves.");
 		}
+
+		User? actor = await _repository.GetActiveUserAsync(actorUserId);
+		if (actor is null)
+		{
+			throw new InvalidOperationException("The authenticated local user is not active.");
+		}
+
 		if (await _repository.GetActiveUserAsync(targetUserId) is null)
 		{
 			throw new KeyNotFoundException("The target player was not found or is inactive.");
 		}
-		if (await _repository.GetBlockAsync(actorUserId, targetUserId) is not null)
+
+		if (await IsBlockedEitherDirectionAsync(actorUserId, targetUserId))
 		{
 			throw new InvalidOperationException("This player is already blocked.");
 		}
+
+		// CreateBlockAsync persists the block and, in the same SaveChanges transaction,
+		// removes the accepted friendship and pending requests in both directions (D-09/D-10).
 		await _repository.CreateBlockAsync(actorUserId, targetUserId);
 	}
 
@@ -137,9 +148,17 @@ public class FriendshipService(IFriendshipRepository repository) : IFriendshipSe
 		{
 			throw new UnauthorizedAccessException("Only the player who created the block can unblock it.");
 		}
+
+		// Remove only the block row. Deleted requests/friendship are NOT restored (D-12).
 		await _repository.DeleteBlockAsync(block);
 	}
 
+	/// <summary>
+	/// Contact-eligibility contract for Phase 3: a message-request service MUST call this
+	/// before creating any request, because a block in either direction blocks contact.
+	/// When Phase 3 introduces message-request persistence, block cleanup must also delete
+	/// pending message-request rows for the pair in both directions (D-10).
+	/// </summary>
 	public async Task<bool> IsBlockedEitherDirectionAsync(int firstUserId, int secondUserId)
 	{
 		return await _repository.GetBlockAsync(firstUserId, secondUserId) is not null;
