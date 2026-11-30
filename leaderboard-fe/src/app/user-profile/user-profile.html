@@ -22,7 +22,10 @@
       <div class="profile-info">
         <h1 class="username">{{ userProfile()!.username }}</h1>
         <p class="joined">{{ memberSinceLabel() }} {{ formatDate(userProfile()!.createdAt) }}</p>
-        @if (auth.currentUserIdSig() !== null && auth.currentUserIdSig() !== userProfile()!.id) {
+        @if (auth.currentUserIdSig() !== null && auth.currentUserIdSig() === userProfile()!.id) {
+          <a routerLink="/friends">Friends</a>
+          <a routerLink="/auth/account">Account settings</a>
+        } @else if (auth.currentUserIdSig() !== null && auth.currentUserIdSig() !== userProfile()!.id) {
           <button type="button" [disabled]="friendRequestSent() || blocked() || blockedByOther()" (click)="sendFriendRequest()">
             {{ friendRequestSent() ? 'Request sent' : 'Add friend' }}
           </button>

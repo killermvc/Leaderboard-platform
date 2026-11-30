@@ -1,5 +1,6 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { ActivatedRoute, Router } from '@angular/router';
 import { UserService, UserProfile, GameRanking, UserScore } from '../core/user-service';
 import { AuthService } from '../core/auth-service';
@@ -10,7 +11,7 @@ import { FriendshipService } from '../core/friendship-service';
 @Component({
   selector: 'app-user-profile',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, RouterLink],
   templateUrl: './user-profile.html',
   styleUrl: './user-profile.scss',
 })

@@ -30,7 +30,7 @@ describe('UserProfileComponent', () => {
       imports: [UserProfileComponent],
       providers: [
         { provide: ActivatedRoute, useValue: { params: of({ id: '1' }) } },
-        { provide: Router, useValue: jasmine.createSpyObj<Router>('Router', ['navigate']) },
+        { provide: Router, useValue: { navigate: jasmine.createSpy('navigate'), createUrlTree: () => ({}), serializeUrl: () => '', events: { subscribe: () => ({ unsubscribe: () => {} }) } } },
         { provide: UserService, useValue: userService },
         { provide: AuthService, useValue: { currentUserIdSig: signal<number | null>(1) } },
         { provide: ClerkService, useValue: { user: signal(null) } },
