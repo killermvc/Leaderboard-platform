@@ -64,17 +64,29 @@
                 @if (user.id !== ownId()) {
                   <button
                     type="button"
-                    [disabled]="pendingRequestUserIds().has(user.id)"
+                    [disabled]="pendingRequestUserIds().has(user.id) || blockedUserIds().has(user.id) || blockedByUserIds().has(user.id)"
                     (click)="sendFriendRequest(user.id); $event.stopPropagation()"
                   >
                     {{ pendingRequestUserIds().has(user.id) ? 'Request sent' : 'Add friend' }}
                   </button>
-                  <button
-                    type="button"
-                    (click)="toggleBlock(user.id); $event.stopPropagation()"
-                  >
-                    {{ blockedUserIds().has(user.id) ? 'Unblock' : 'Block' }}
-                  </button>
+                  @if (blockedUserIds().has(user.id)) {
+                    <span class="blocked-label" aria-disabled="true">Blocked</span>
+                    <button
+                      type="button"
+                      (click)="toggleBlock(user.id); $event.stopPropagation()"
+                    >
+                      Unblock
+                    </button>
+                  } @else if (blockedByUserIds().has(user.id)) {
+                    <span class="blocked-label" aria-disabled="true">Blocked by this player</span>
+                  } @else {
+                    <button
+                      type="button"
+                      (click)="toggleBlock(user.id); $event.stopPropagation()"
+                    >
+                      Block
+                    </button>
+                  }
                 }
               </div>
             }

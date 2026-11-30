@@ -23,12 +23,17 @@
         <h1 class="username">{{ userProfile()!.username }}</h1>
         <p class="joined">{{ memberSinceLabel() }} {{ formatDate(userProfile()!.createdAt) }}</p>
         @if (auth.currentUserIdSig() !== null && auth.currentUserIdSig() !== userProfile()!.id) {
-          <button type="button" [disabled]="friendRequestSent()" (click)="sendFriendRequest()">
+          <button type="button" [disabled]="friendRequestSent() || blocked() || blockedByOther()" (click)="sendFriendRequest()">
             {{ friendRequestSent() ? 'Request sent' : 'Add friend' }}
           </button>
-          <button type="button" (click)="toggleBlock()">
-            {{ blocked() ? 'Unblock' : 'Block' }}
-          </button>
+          @if (blocked()) {
+            <span class="blocked-label" aria-disabled="true">Blocked</span>
+            <button type="button" (click)="toggleBlock()">Unblock</button>
+          } @else if (blockedByOther()) {
+            <span class="blocked-label" aria-disabled="true">Blocked by this player</span>
+          } @else {
+            <button type="button" (click)="toggleBlock()">Block</button>
+          }
           <button type="button" (click)="openReportForm()">Report player</button>
         }
       </div>

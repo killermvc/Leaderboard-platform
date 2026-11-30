@@ -24,6 +24,7 @@ export class UserProfileComponent implements OnInit {
   private friendshipService = inject(FriendshipService);
   friendRequestSent = signal(false);
   blocked = signal(false);
+  blockedByOther = signal(false);
 
   userProfile = signal<UserProfile | null>(null);
   loading = signal<boolean>(true);

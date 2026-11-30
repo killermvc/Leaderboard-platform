@@ -38,6 +38,7 @@ export class SearchResults implements OnInit {
   joinedLabel = signal('Joined');
   pendingRequestUserIds = signal<Set<number>>(new Set());
   blockedUserIds = signal<Set<number>>(new Set());
+  blockedByUserIds = signal<Set<number>>(new Set());
 
   filteredGames = computed(() => {
     const query = this.searchQuery().toLowerCase();
