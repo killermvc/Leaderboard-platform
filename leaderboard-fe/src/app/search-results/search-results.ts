@@ -6,6 +6,7 @@ import { UserService, User } from '../core/user-service';
 import { AuthService } from '../core/auth-service';
 import { ClerkService } from 'ngx-clerk';
 import { GameCard } from '../game-card/game-card';
+import { FriendshipService } from '../core/friendship-service';
 
 @Component({
   selector: 'app-search-results',
@@ -22,6 +23,7 @@ export class SearchResults implements OnInit {
   private router = inject(Router);
   private clerk = inject(ClerkService);
   private auth = inject(AuthService);
+  private friendshipService = inject(FriendshipService);
 
   games = signal<Game[]>([]);
   users = signal<User[]>([]);
@@ -34,6 +36,8 @@ export class SearchResults implements OnInit {
   scoresLabel = signal('scores');
   gamesLabel = signal('games');
   joinedLabel = signal('Joined');
+  pendingRequestUserIds = signal<Set<number>>(new Set());
+  blockedUserIds = signal<Set<number>>(new Set());
 
   filteredGames = computed(() => {
     const query = this.searchQuery().toLowerCase();
@@ -109,6 +113,34 @@ export class SearchResults implements OnInit {
 
   viewUser(userId: number) {
     this.router.navigate(['/user', userId]);
+  }
+
+  sendFriendRequest(userId: number): void {
+    if (this.pendingRequestUserIds().has(userId)) return;
+    this.friendshipService.createRequest(userId).subscribe({
+      next: () => this.pendingRequestUserIds.update(ids => {
+        const next = new Set(ids);
+        next.add(userId);
+        return next;
+      }),
+      error: (error) => console.error('Failed to send friend request', error)
+    });
+  }
+
+  toggleBlock(userId: number): void {
+    const isBlocked = this.blockedUserIds().has(userId);
+    const operation = isBlocked
+      ? this.friendshipService.unblockPlayer(userId)
+      : this.friendshipService.blockPlayer(userId);
+    operation.subscribe({
+      next: () => this.blockedUserIds.update(ids => {
+        const next = new Set(ids);
+        if (isBlocked) next.delete(userId);
+        else next.add(userId);
+        return next;
+      }),
+      error: (error) => console.error('Failed to update block state', error)
+    });
   }
 
   getTimeAgo(dateString: string): string {

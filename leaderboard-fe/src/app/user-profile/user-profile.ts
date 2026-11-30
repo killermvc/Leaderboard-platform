@@ -5,6 +5,7 @@ import { UserService, UserProfile, GameRanking, UserScore } from '../core/user-s
 import { AuthService } from '../core/auth-service';
 import { ClerkService } from 'ngx-clerk';
 import { TranslationService } from '../core/translation.service';
+import { FriendshipService } from '../core/friendship-service';
 
 @Component({
   selector: 'app-user-profile',
@@ -20,6 +21,9 @@ export class UserProfileComponent implements OnInit {
   private clerk = inject(ClerkService);
   public auth = inject(AuthService);
   private translationService = inject(TranslationService);
+  private friendshipService = inject(FriendshipService);
+  friendRequestSent = signal(false);
+  blocked = signal(false);
 
   userProfile = signal<UserProfile | null>(null);
   loading = signal<boolean>(true);
@@ -78,6 +82,27 @@ export class UserProfileComponent implements OnInit {
       return;
     }
     this.router.navigate(['/reports/player', profile.id]);
+  }
+
+  sendFriendRequest(): void {
+    const profile = this.userProfile();
+    if (profile === null || this.friendRequestSent()) return;
+    this.friendshipService.createRequest(profile.id).subscribe({
+      next: () => this.friendRequestSent.set(true),
+      error: (error) => console.error('Failed to send friend request', error)
+    });
+  }
+
+  toggleBlock(): void {
+    const profile = this.userProfile();
+    if (profile === null) return;
+    const operation = this.blocked()
+      ? this.friendshipService.unblockPlayer(profile.id)
+      : this.friendshipService.blockPlayer(profile.id);
+    operation.subscribe({
+      next: () => this.blocked.update(value => !value),
+      error: (error) => console.error('Failed to update block state', error)
+    });
   }
 
   getTimeAgo(dateString: string): string {

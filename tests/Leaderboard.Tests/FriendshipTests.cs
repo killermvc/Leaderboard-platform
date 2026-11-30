@@ -127,4 +127,30 @@ public class FriendshipTests
 		Assert.True(friendshipIndex?.IsUnique);
 		Assert.True(blockIndex?.IsUnique);
 	}
+
+	[Fact]
+	public async Task AcceptDeclineAndCancelEnforceOwnerScope()
+	{
+		var request = new FriendRequest
+		{
+			Id = 10,
+			SenderUserId = 1,
+			RecipientUserId = 2
+		};
+		var repository = new Mock<IFriendshipRepository>();
+		repository.Setup(r => r.GetRequestByIdAsync(10)).ReturnsAsync(request);
+		var service = new FriendshipService(repository.Object);
+
+		await service.AcceptRequestAsync(2, 10);
+		repository.Verify(r => r.AcceptRequestAsync(request), Times.Once);
+
+		await Assert.ThrowsAsync<UnauthorizedAccessException>(() => service.AcceptRequestAsync(1, 10));
+		await Assert.ThrowsAsync<UnauthorizedAccessException>(() => service.DeclineRequestAsync(1, 10));
+		await service.DeclineRequestAsync(2, 10);
+		repository.Verify(r => r.DeleteRequestAsync(request), Times.Once);
+
+		await Assert.ThrowsAsync<UnauthorizedAccessException>(() => service.CancelRequestAsync(2, 10));
+		await service.CancelRequestAsync(1, 10);
+		repository.Verify(r => r.DeleteRequestAsync(request), Times.Exactly(2));
+	}
 }

@@ -13,3 +13,13 @@ public class FriendRequestReceiptDto
 	public string Status { get; set; } = "Pending";
 	public DateTime SentAt { get; set; }
 }
+
+public class FriendshipCardDto
+{
+	public int Id { get; set; }
+	public int UserId { get; set; }
+	public string? Username { get; set; }
+	public string? ProfileImageUrl { get; set; }
+	public DateTime ActivityAt { get; set; }
+	public string State { get; set; } = "Friends";
+}
