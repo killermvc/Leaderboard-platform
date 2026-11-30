@@ -97,6 +97,11 @@ export const routes: Routes = [
     canActivate: [requireAuth]
   },
   {
+    path: 'friends',
+    loadComponent: () => import('./friends/friends').then(module => module.FriendsComponent),
+    canActivate: [requireAuth]
+  },
+  {
     path: 'user/:id',
     component: UserProfileComponent
   },

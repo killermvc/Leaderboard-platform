@@ -11,6 +11,15 @@ export interface FriendRequestReceipt {
   sentAt: string;
 }
 
+export interface FriendshipCard {
+  id: number;
+  userId: number;
+  username: string | null;
+  profileImageUrl: string | null;
+  activityAt: string;
+  state: 'Incoming' | 'Sent' | 'Friends';
+}
+
 @Injectable({ providedIn: 'root' })
 export class FriendshipService {
   private readonly http = inject(HttpClient);
@@ -38,5 +47,21 @@ export class FriendshipService {
 
   unblockPlayer(targetUserId: number): Observable<{ blocked: boolean }> {
     return this.http.delete<{ blocked: boolean }>(`${this.baseUrl}/blocks/${targetUserId}`);
+  }
+
+  getIncoming(): Observable<FriendshipCard[]> {
+    return this.http.get<FriendshipCard[]>(`${this.baseUrl}/incoming`);
+  }
+
+  getSent(): Observable<FriendshipCard[]> {
+    return this.http.get<FriendshipCard[]>(`${this.baseUrl}/sent`);
+  }
+
+  getFriends(): Observable<FriendshipCard[]> {
+    return this.http.get<FriendshipCard[]>(`${this.baseUrl}/accepted`);
+  }
+
+  removeFriend(targetUserId: number): Observable<{ removed: boolean }> {
+    return this.http.delete<{ removed: boolean }>(`${this.baseUrl}/${targetUserId}`);
   }
 }
