@@ -36,7 +36,8 @@ public class V1ScoreControllerTests
 			.ReturnsAsync(score);
 
 		var controller = CreateController(
-			scoreRepository, gameRepository, ApiKeyPermissions.SubmitScores, 7, leaderboardRepository);
+			scoreRepository, gameRepository, ApiKeyPermissions.SubmitScores, 7, leaderboardRepository,
+			leaderboardIds: [11]);
 		var result = await controller.SubmitScore(new SubmitScoreRequest
 		{
 			LeaderboardId = 11, Name = "Ryu", Score = 9000, SubmissionId = "submission-1"
@@ -46,6 +47,35 @@ public class V1ScoreControllerTests
 		scoreRepository.Verify(
 			repository => repository.SubmitNamedScoreAsync(7, 11, "Ryu", 9000, "submission-1", null, null),
 			Times.Once);
+	}
+
+	[Fact]
+	public async Task SubmitScore_WithoutLeaderboardScope_ReturnsForbidden()
+	{
+		var scoreRepository = new Mock<IScoreRepository>();
+		var gameRepository = new Mock<IGameRepository>();
+		var controller = CreateController(
+			scoreRepository,
+			gameRepository,
+			ApiKeyPermissions.SubmitScores,
+			7,
+			leaderboardIds: [12]);
+
+		var result = await controller.SubmitScore(new SubmitScoreRequest
+		{
+			LeaderboardId = 11,
+			Name = "Ryu",
+			Score = 100,
+			SubmissionId = "submission-1"
+		});
+
+		Assert.IsType<ForbidResult>(result);
+		gameRepository.Verify(repository => repository.GetGameByIdAsync(It.IsAny<int>()), Times.Never);
+		scoreRepository.Verify(
+			repository => repository.SubmitNamedScoreAsync(
+				It.IsAny<int>(), It.IsAny<int>(), It.IsAny<string>(), It.IsAny<int>(),
+				It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<string?>()),
+			Times.Never);
 	}
 
 	[Fact]
@@ -88,7 +118,7 @@ public class V1ScoreControllerTests
 			.ReturnsAsync(new Game { Id = 7, Name = "Arcade", Description = "Test game" });
 		var controller = CreateController(
 			new Mock<IScoreRepository>(), gameRepository,
-			ApiKeyPermissions.SubmitScores, 7, leaderboardRepository);
+			ApiKeyPermissions.SubmitScores, 7, leaderboardRepository, leaderboardIds: [11]);
 
 		var result = await controller.SubmitScore(new SubmitScoreRequest
 		{
@@ -141,12 +171,13 @@ public class V1ScoreControllerTests
 	public async Task DeleteScore_WithPermission_DeletesPlayerScores()
 	{
 		var scoreRepository = new Mock<IScoreRepository>();
+		scoreRepository.Setup(repository => repository.GetDefaultLeaderboardIdAsync(7)).ReturnsAsync(7);
 		var controller = CreateController(scoreRepository, new Mock<IGameRepository>(), ApiKeyPermissions.DeleteScores, 7);
 
 		var result = await controller.DeleteScore(7, "Ryu");
 
 		Assert.IsType<NoContentResult>(result);
-		scoreRepository.Verify(repository => repository.DeleteNamedScoresAsync(7, "Ryu"), Times.Once);
+		scoreRepository.Verify(repository => repository.DeleteNamedScoresAsync(7, 7, "Ryu"), Times.Once);
 	}
 
 	[Fact]
@@ -340,7 +371,10 @@ public class V1ScoreControllerTests
 			Status = ScoreStatus.Approved
 		};
 		scoreRepository
-			.Setup(repository => repository.GetBestNamedScoreByGameAsync(7, "Ryu"))
+			.Setup(repository => repository.GetDefaultLeaderboardIdAsync(7))
+			.ReturnsAsync(7);
+		scoreRepository
+			.Setup(repository => repository.GetBestNamedScoreByLeaderboardAsync(7, "Ryu"))
 			.ReturnsAsync(score);
 
 		var controller = CreateController(scoreRepository, gameRepository, ApiKeyPermissions.ReadScores, 7);
@@ -399,6 +433,26 @@ public class V1ScoreControllerTests
 		var result = await controller.GetLeaderboard(8);
 
 		Assert.IsType<ForbidResult>(result);
+		scoreRepository.Verify(repository => repository.GetLeaderboardAsync(It.IsAny<int>(), It.IsAny<int>()), Times.Never);
+	}
+
+	[Fact]
+	public async Task GetLeaderboard_WithoutLeaderboardScope_ReturnsForbidden()
+	{
+		var scoreRepository = new Mock<IScoreRepository>();
+		var leaderboardRepository = new Mock<ILeaderboardRepository>();
+		var controller = CreateController(
+			scoreRepository,
+			new Mock<IGameRepository>(),
+			ApiKeyPermissions.ReadLeaderboard,
+			7,
+			leaderboardRepository,
+			leaderboardIds: [12]);
+
+		var result = await controller.GetLeaderboard(7, 11);
+
+		Assert.IsType<ForbidResult>(result);
+		leaderboardRepository.Verify(repository => repository.GetByIdAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Never);
 		scoreRepository.Verify(repository => repository.GetLeaderboardAsync(It.IsAny<int>(), It.IsAny<int>()), Times.Never);
 	}
 
@@ -462,7 +516,8 @@ public class V1ScoreControllerTests
 		ApiKeyPermissions permissions,
 		int gameId,
 		Mock<ILeaderboardRepository>? leaderboardRepository = null,
-		bool authenticated = true)
+		bool authenticated = true,
+		int[]? leaderboardIds = null)
 	{
 		var controller = new ScoreController(
 			scoreRepository.Object,
@@ -471,14 +526,15 @@ public class V1ScoreControllerTests
 			NullLogger<ScoreController>.Instance,
 			leaderboardRepository?.Object);
 
-		var claims = authenticated
-			? new[]
-			{
-				new Claim(ApiKeyClaims.KeyId, "12"),
-				new Claim(ApiKeyClaims.GameId, gameId.ToString()),
-				new Claim(ApiKeyClaims.Permissions, ((int)permissions).ToString())
-			}
-			: [];
+		var claims = new List<Claim>();
+		if (authenticated)
+		{
+			claims.Add(new Claim(ApiKeyClaims.KeyId, "12"));
+			claims.Add(new Claim(ApiKeyClaims.GameId, gameId.ToString()));
+			claims.Add(new Claim(ApiKeyClaims.Permissions, ((int)permissions).ToString()));
+			claims.AddRange((leaderboardIds ?? [0, gameId, 11])
+				.Select(id => new Claim(ApiKeyClaims.LeaderboardId, id.ToString())));
+		}
 
 		controller.ControllerContext = new ControllerContext
 		{

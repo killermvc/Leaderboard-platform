@@ -11,6 +11,8 @@ public class CreateApiKeyRequest
     public int GameId { get; set; }
     /// <summary>The permissions granted to the API key.</summary>
     public ApiKeyPermissions? Permissions { get; set; }
+    /// <summary>The leaderboards this API key can access.</summary>
+    public List<int>? LeaderboardIds { get; set; } = [];
     /// <summary>The API key expiration time.</summary>
     public DateTime? ExpiresAt { get; set; }
 }
@@ -30,6 +32,8 @@ public class ApiKeyDto
     public DateTime? ExpiresAt { get; set; }
     /// <summary>The revocation time.</summary>
     public DateTime? RevokedAt { get; set; }
+    /// <summary>The identifiers of leaderboards this API key can access.</summary>
+    public List<int> LeaderboardIds { get; set; } = [];
 }
 
 /// <summary>Represents an API key returned immediately after creation.</summary>
@@ -41,6 +45,8 @@ public class CreatedApiKeyDto
     public string Name { get; set; } = string.Empty;
     /// <summary>The API key secret.</summary>
     public string ApiKey { get; set; } = string.Empty;
+    /// <summary>The identifiers of leaderboards this API key can access.</summary>
+    public List<int> LeaderboardIds { get; set; } = [];
     /// <summary>The creation time.</summary>
     public DateTime CreatedAt { get; set; }
     /// <summary>The expiration time.</summary>

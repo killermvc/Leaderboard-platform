@@ -42,6 +42,8 @@ public class ApiKeyAuthenticationMiddlewareTests
 			Assert.Equal(12, context.User.GetApiKeyId());
 			Assert.Equal(7, context.User.GetApiKeyGameId());
 			Assert.True(context.User.HasApiKeyPermission(ApiKeyPermissions.SubmitScores));
+			Assert.True(context.User.HasApiKeyLeaderboardAccess(11));
+			Assert.False(context.User.HasApiKeyLeaderboardAccess(12));
 			return Task.CompletedTask;
 		});
 
@@ -243,6 +245,7 @@ public class ApiKeyAuthenticationMiddlewareTests
 		GameId = gameId,
 		UserId = 8,
 		Permissions = ApiKeyPermissions.SubmitScores,
+		Leaderboards = [new Leaderboard.Models.Leaderboard { Id = 11, GameId = gameId, Name = "Main" }],
 		CreatedAt = DateTime.UtcNow.AddDays(-1),
 		RevokedAt = revokedAt,
 		ExpiresAt = expiresAt

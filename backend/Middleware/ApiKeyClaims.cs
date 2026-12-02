@@ -27,6 +27,10 @@ public static class ApiKeyClaims
 	/// The name of the claim that carries the permissions granted to the authenticating api key.
 	/// </summary>
 	public const string Permissions = "apikey:permissions";
+	/// <summary>
+	/// The name of the claim repeated for each leaderboard available to the api key.
+	/// </summary>
+	public const string LeaderboardId = "apikey:leaderboardId";
 
 	/// <summary>
 	/// Gets the id of the api key that authenticated the request, or null when the
@@ -71,6 +75,12 @@ public static class ApiKeyClaims
 		ApiKeyPermissions granted = user.GetApiKeyPermissions();
 		return (granted & permission) == permission;
 	}
+
+	/// <summary>
+	/// Checks whether the authenticating api key can access the specified leaderboard.
+	/// </summary>
+	public static bool HasApiKeyLeaderboardAccess(this ClaimsPrincipal user, int leaderboardId) =>
+		user.FindAll(LeaderboardId).Any(claim => ParseInt(claim.Value) == leaderboardId);
 
 	private static int? ParseInt(string? value)
 	{

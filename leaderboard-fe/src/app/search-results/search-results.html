@@ -34,7 +34,15 @@
           <h2 i18n="@@searchResults.users">Users ({{ filteredUsers().length }})</h2>
           <div class="users-grid">
             @for (user of filteredUsers(); track user.id) {
-              <div class="user-card" (click)="viewUser(user.id)">
+              <div
+                class="user-card"
+                role="link"
+                tabindex="0"
+                [attr.aria-label]="'Open profile for ' + user.username"
+                (click)="viewUser(user.id)"
+                (keydown.enter)="viewUser(user.id)"
+                (keydown.space)="viewUser(user.id)"
+              >
                 @if (user.profileImageUrl) {
                   <img [src]="user.profileImageUrl" alt="Profile picture" class="user-avatar" i18n-alt="@@searchResults.profilePicture" />
                 } @else if (user.id === ownId() && ownAvatarUrl()) {
@@ -53,6 +61,33 @@
                     <span class="joined">{{ joinedLabel() }} {{ getTimeAgo(user.createdAt) }}</span>
                   }
                 </div>
+                @if (user.id !== ownId()) {
+                  <button
+                    type="button"
+                    [disabled]="pendingRequestUserIds().has(user.id) || blockedUserIds().has(user.id) || blockedByUserIds().has(user.id)"
+                    (click)="sendFriendRequest(user.id); $event.stopPropagation()"
+                  >
+                    {{ pendingRequestUserIds().has(user.id) ? 'Request sent' : 'Add friend' }}
+                  </button>
+                  @if (blockedUserIds().has(user.id)) {
+                    <span class="blocked-label" aria-disabled="true">Blocked</span>
+                    <button
+                      type="button"
+                      (click)="toggleBlock(user.id); $event.stopPropagation()"
+                    >
+                      Unblock
+                    </button>
+                  } @else if (blockedByUserIds().has(user.id)) {
+                    <span class="blocked-label" aria-disabled="true">Blocked by this player</span>
+                  } @else {
+                    <button
+                      type="button"
+                      (click)="toggleBlock(user.id); $event.stopPropagation()"
+                    >
+                      Block
+                    </button>
+                  }
+                }
               </div>
             }
           </div>

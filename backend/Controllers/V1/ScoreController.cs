@@ -65,6 +65,10 @@ public class ScoreController(
 		{
 			return Forbid();
 		}
+		if (!User.HasApiKeyLeaderboardAccess(request.LeaderboardId))
+		{
+			return Forbid();
+		}
 
 		int keyGameId = User.GetApiKeyGameId()
 			?? throw new InvalidOperationException("The api key is missing its game scope.");
@@ -146,7 +150,7 @@ public class ScoreController(
 	[Authorize]
 	public async Task<IActionResult> DeleteScore(int gameId, int leaderboardId, string playerName)
 	{
-		if (!TryAuthorizeGameRead(gameId, ApiKeyPermissions.DeleteScores, out IActionResult? authorizationResult))
+		if (!TryAuthorizeGameRead(gameId, leaderboardId, ApiKeyPermissions.DeleteScores, out IActionResult? authorizationResult))
 		{
 			return authorizationResult!;
 		}
@@ -201,7 +205,7 @@ public class ScoreController(
 	[Authorize]
 	public async Task<IActionResult> GetScoreByPlayerName(int gameId, int leaderboardId, string playerName)
 	{
-		if (!TryAuthorizeGameRead(gameId, ApiKeyPermissions.ReadScores, out IActionResult? authorizationResult))
+		if (!TryAuthorizeGameRead(gameId, leaderboardId, ApiKeyPermissions.ReadScores, out IActionResult? authorizationResult))
 		{
 			return authorizationResult!;
 		}
@@ -242,7 +246,7 @@ public class ScoreController(
 	[Authorize]
 	public async Task<IActionResult> GetLeaderboard(int gameId, int leaderboardId)
 	{
-		if (!TryAuthorizeGameRead(gameId, ApiKeyPermissions.ReadLeaderboard, out IActionResult? authorizationResult))
+		if (!TryAuthorizeGameRead(gameId, leaderboardId, ApiKeyPermissions.ReadLeaderboard, out IActionResult? authorizationResult))
 		{
 			return authorizationResult!;
 		}
@@ -300,7 +304,13 @@ public class ScoreController(
 			return authorizationResult!;
 		}
 
-		await _scoreRepository.DeleteNamedScoresAsync(gameId, playerName);
+		int leaderboardId = await _scoreRepository.GetDefaultLeaderboardIdAsync(gameId);
+		if (!User.HasApiKeyLeaderboardAccess(leaderboardId))
+		{
+			return Forbid();
+		}
+
+		await _scoreRepository.DeleteNamedScoresAsync(gameId, leaderboardId, playerName);
 		return NoContent();
 	}
 
@@ -312,7 +322,13 @@ public class ScoreController(
 			return authorizationResult!;
 		}
 
-		Score? score = await _scoreRepository.GetBestNamedScoreByGameAsync(gameId, playerName);
+		int leaderboardId = await _scoreRepository.GetDefaultLeaderboardIdAsync(gameId);
+		if (!User.HasApiKeyLeaderboardAccess(leaderboardId))
+		{
+			return Forbid();
+		}
+
+		Score? score = await _scoreRepository.GetBestNamedScoreByLeaderboardAsync(leaderboardId, playerName);
 		return score is null
 			? NotFound(new { Message = "Score not found." })
 			: Ok(await ToScoreDtoAsync(score));
@@ -327,12 +343,22 @@ public class ScoreController(
 		}
 
 		int leaderboardId = await _scoreRepository.GetDefaultLeaderboardIdAsync(gameId);
+		if (!User.HasApiKeyLeaderboardAccess(leaderboardId))
+		{
+			return Forbid();
+		}
+
 		List<LeaderboardEntry> leaderboard = await _scoreRepository.GetLeaderboardAsync(leaderboardId, int.MaxValue);
 		await EnrichLeaderboardAsync(leaderboard);
 		return Ok(leaderboard);
 	}
 
 	private bool TryAuthorizeGameRead(int gameId, ApiKeyPermissions permission, out IActionResult? result)
+	{
+		return TryAuthorizeGameRead(gameId, null, permission, out result);
+	}
+
+	private bool TryAuthorizeGameRead(int gameId, int? leaderboardId, ApiKeyPermissions permission, out IActionResult? result)
 	{
 		if (User.GetApiKeyId() is null)
 		{
@@ -347,6 +373,11 @@ public class ScoreController(
 		}
 
 		if (User.GetApiKeyGameId() != gameId)
+		{
+			result = Forbid();
+			return false;
+		}
+		if (leaderboardId.HasValue && !User.HasApiKeyLeaderboardAccess(leaderboardId.Value))
 		{
 			result = Forbid();
 			return false;

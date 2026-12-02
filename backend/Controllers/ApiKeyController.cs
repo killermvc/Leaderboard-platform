@@ -15,12 +15,18 @@ namespace Leaderboard.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
-public class ApiKeyController(IApiKeyRepository apiKeyRepository, IApiKeyService apiKeyService, IGameRepository gameRepository, IApiKeyAuthorizationService apiKeyAuthorizationService) : ControllerBase
+public class ApiKeyController(
+	IApiKeyRepository apiKeyRepository,
+	IApiKeyService apiKeyService,
+	IGameRepository gameRepository,
+	IApiKeyAuthorizationService apiKeyAuthorizationService,
+	ILeaderboardRepository leaderboardRepository) : ControllerBase
 {
 	private readonly IApiKeyRepository _apiKeyRepository = apiKeyRepository;
 	private readonly IApiKeyService _apiKeyService = apiKeyService;
 	private readonly IGameRepository _gameRepository = gameRepository;
 	private readonly IApiKeyAuthorizationService _apiKeyAuthorizationService = apiKeyAuthorizationService;
+	private readonly ILeaderboardRepository _leaderboardRepository = leaderboardRepository;
 
 	/// <summary>
 	/// Generates a new API key for a specific game. The user must have permission to manage API keys for the game.
@@ -40,6 +46,12 @@ public class ApiKeyController(IApiKeyRepository apiKeyRepository, IApiKeyService
 			return BadRequest(new { Message = "Name is required" });
 		}
 
+		int[] requestedLeaderboardIds = request.LeaderboardIds?.Distinct().ToArray() ?? [];
+		if (requestedLeaderboardIds.Length == 0)
+		{
+			return BadRequest(new { Message = "At least one leaderboard must be selected." });
+		}
+
 		Game? game = await _gameRepository.GetGameByIdAsync(request.GameId);
 		if (game == null)
 		{
@@ -51,6 +63,16 @@ public class ApiKeyController(IApiKeyRepository apiKeyRepository, IApiKeyService
 			return Forbid();
 		}
 
+		IReadOnlyList<Leaderboard.Models.Leaderboard> gameLeaderboards =
+			await _leaderboardRepository.GetByGameIdAsync(request.GameId);
+		List<Leaderboard.Models.Leaderboard> selectedLeaderboards = gameLeaderboards
+			.Where(leaderboard => requestedLeaderboardIds.Contains(leaderboard.Id))
+			.ToList();
+		if (selectedLeaderboards.Count != requestedLeaderboardIds.Length)
+		{
+			return BadRequest(new { Message = "One or more selected leaderboards do not belong to this game." });
+		}
+
 		string apiKey = _apiKeyService.GenerateApiKey();
 		var key = new ApiKey
 		{
@@ -59,6 +81,7 @@ public class ApiKeyController(IApiKeyRepository apiKeyRepository, IApiKeyService
 			GameId = request.GameId,
 			UserId = userId,
 			Permissions = request.Permissions ?? ApiKeyPermissions.None,
+			Leaderboards = selectedLeaderboards,
 			CreatedAt = DateTime.UtcNow,
 			ExpiresAt = request.ExpiresAt
 		};
@@ -70,6 +93,7 @@ public class ApiKeyController(IApiKeyRepository apiKeyRepository, IApiKeyService
 			Id = key.Id,
 			Name = key.Name,
 			ApiKey = apiKey,
+			LeaderboardIds = selectedLeaderboards.Select(leaderboard => leaderboard.Id).ToList(),
 			CreatedAt = key.CreatedAt,
 			ExpiresAt = key.ExpiresAt
 		});
@@ -108,7 +132,8 @@ public class ApiKeyController(IApiKeyRepository apiKeyRepository, IApiKeyService
 			CreatedAt = k.CreatedAt,
 			LastUsedAt = k.LastUsedAt,
 			ExpiresAt = k.ExpiresAt,
-			RevokedAt = k.RevokedAt
+			RevokedAt = k.RevokedAt,
+			LeaderboardIds = k.Leaderboards.Select(leaderboard => leaderboard.Id).ToList()
 		});
 
 		return Ok(keyDtos);
@@ -154,7 +179,8 @@ public class ApiKeyController(IApiKeyRepository apiKeyRepository, IApiKeyService
 			CreatedAt = key.CreatedAt,
 			LastUsedAt = key.LastUsedAt,
 			ExpiresAt = key.ExpiresAt,
-			RevokedAt = key.RevokedAt
+			RevokedAt = key.RevokedAt,
+			LeaderboardIds = key.Leaderboards.Select(leaderboard => leaderboard.Id).ToList()
 		});
 	}
 
@@ -206,7 +232,8 @@ public class ApiKeyController(IApiKeyRepository apiKeyRepository, IApiKeyService
 			UserId = userId,
 			Permissions = key.Permissions,
 			CreatedAt = DateTime.UtcNow,
-			ExpiresAt = key.ExpiresAt
+			ExpiresAt = key.ExpiresAt,
+			Leaderboards = key.Leaderboards
 		};
 
 		await _apiKeyRepository.RegenerateAsync(key, newKey);
@@ -216,6 +243,7 @@ public class ApiKeyController(IApiKeyRepository apiKeyRepository, IApiKeyService
 			Id = newKey.Id,
 			Name = newKey.Name,
 			ApiKey = newApiKey,
+			LeaderboardIds = newKey.Leaderboards.Select(leaderboard => leaderboard.Id).ToList(),
 			CreatedAt = newKey.CreatedAt,
 			ExpiresAt = newKey.ExpiresAt
 		});
