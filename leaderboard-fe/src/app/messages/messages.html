@@ -1,0 +1,98 @@
+<section class="messages-page">
+  <nav class="message-tabs" aria-label="Message views">
+    <button type="button" [class.active]="view() === 'pending'" (click)="setView('pending')">Requests</button>
+    <button type="button" [class.active]="view() === 'accepted'" (click)="setView('accepted')">Conversations</button>
+    <button type="button" [class.active]="view() === 'declined'" (click)="setView('declined')">Declined</button>
+  </nav>
+
+  @if (error()) {
+    <p class="message-error">{{ error() }}</p>
+  }
+
+  @if (!selected()) {
+    @if (loading()) {
+      <p>Loading messages...</p>
+    } @else if (view() === 'pending') {
+      @if (pending().length === 0) {
+        <p class="empty-state">No incoming message requests.</p>
+      } @else {
+        @for (conversation of pending(); track conversation.id) {
+          <article class="conversation-card">
+            <a [routerLink]="['/user', conversation.counterpartUserId]">
+              {{ conversation.counterpartUsername ?? 'Player' }}
+            </a>
+            @if (conversation.isRequester) {
+              <p>Pending request: {{ conversation.openingMessage }}</p>
+              <span>Awaiting their response</span>
+            } @else {
+              <p>{{ conversation.openingMessage }}</p>
+              <button type="button" (click)="accept(conversation)">Accept</button>
+              <button type="button" (click)="decline(conversation)">Decline</button>
+            }
+          </article>
+        }
+      }
+    } @else if (view() === 'declined') {
+      @if (declined().length === 0) {
+        <p class="empty-state">No declined requests.</p>
+      } @else {
+        @for (conversation of declined(); track conversation.id) {
+          <article class="conversation-card">
+            <span>{{ conversation.counterpartUsername ?? 'Player' }}</span>
+            <p>Declined</p>
+          </article>
+        }
+      }
+    } @else if (accepted().length === 0) {
+      <p class="empty-state">No accepted conversations.</p>
+    } @else {
+      @for (conversation of accepted(); track conversation.id) {
+        <article class="conversation-card">
+          <button type="button" (click)="openConversation(conversation)">
+            {{ conversation.counterpartUsername ?? 'Player' }}
+          </button>
+          @if (conversation.frozen) {
+            <span>Unavailable: {{ conversation.pausedNotice }}</span>
+          } @else if (conversation.status === 3) {
+            <span>Closed</span>
+          }
+        </article>
+      }
+    }
+  } @else {
+    <article class="conversation-detail">
+      <header>
+        <a [routerLink]="['/user', selected()!.counterpartUserId]">
+          {{ selected()!.counterpartUsername ?? 'Player' }}
+        </a>
+        @if (selected()!.status === 1) {
+          <button type="button" (click)="closeConversation()">Close conversation</button>
+        }
+      </header>
+
+      @if (selected()!.frozen) {
+        <p class="message-error">Messaging is unavailable for this conversation.</p>
+      } @else {
+        @if (nextCursor()) {
+          <button type="button" (click)="loadOlder(selected()!.id, nextCursor()!)">
+            Load older messages
+          </button>
+        }
+        <div class="message-history" aria-live="polite">
+          @for (message of messages(); track message.id) {
+            <p>
+              <strong>{{ message.senderId === selected()!.counterpartUserId ? 'Them' : 'You' }}:</strong>
+              {{ message.content }}
+            </p>
+          }
+        </div>
+        @if (selected()!.status === 1) {
+          <form (submit)="$event.preventDefault(); send()">
+            <input [formControl]="messageControl" maxlength="2000" aria-label="Message" />
+            <button type="submit" [disabled]="messageControl.invalid">Send</button>
+          </form>
+        }
+      }
+    </article>
+  }
+</section>

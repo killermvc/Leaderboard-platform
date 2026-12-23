@@ -26,6 +26,11 @@ public class Conversation
 
     /// <summary>The opening message, promoted to the first message on acceptance.</summary>
     public string OpeningMessage { get; set; } = string.Empty;
+    /// <summary>
+    /// A nullable unique key for pending participant pairs. It is set only while the
+    /// conversation is pending and cleared on acceptance, decline, close, or block cleanup.
+    /// </summary>
+    public string? PendingPairKey { get; set; }
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? AcceptedAt { get; set; }

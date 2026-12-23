@@ -1,0 +1,35 @@
+.messages-page {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 1.5rem;
+}
+
+.message-tabs {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.message-tabs button.active {
+  font-weight: 700;
+}
+
+.conversation-card,
+.conversation-detail {
+  border: 1px solid #ddd;
+  border-radius: 0.5rem;
+  padding: 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.message-history {
+  min-height: 8rem;
+  max-height: 24rem;
+  overflow-y: auto;
+  margin: 1rem 0;
+}
+
+.empty-state,
+.message-error {
+  color: #a33;
+}

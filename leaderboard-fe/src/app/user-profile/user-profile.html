@@ -37,6 +37,14 @@
           } @else {
             <button type="button" (click)="toggleBlock()">Block</button>
           }
+          <button type="button"
+                  [disabled]="messageRequestSent() || blocked() || blockedByOther()"
+                  (click)="sendMessageRequest()">
+            {{ messageRequestSent() ? 'Message request sent' : 'Send message request' }}
+          </button>
+          @if (messageRequestError()) {
+            <span class="message-error">{{ messageRequestError() }}</span>
+          }
           <button type="button" (click)="openReportForm()">Report player</button>
         }
       </div>

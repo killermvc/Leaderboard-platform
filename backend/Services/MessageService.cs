@@ -52,14 +52,24 @@ public class MessageService(
             throw new InvalidOperationException(
                 "A pending message request already exists between these players.");
         }
+        Conversation? latest =
+            await _conversationRepository.GetLatestForPairAsync(actorUserId, targetUserId);
+        if (latest is { Status: ConversationStatus.Accepted })
+        {
+            throw new InvalidOperationException(
+                "An accepted conversation already exists between these players.");
+        }
 
         var conversation = new Conversation
         {
             ParticipantLowId = Math.Min(actorUserId, targetUserId),
             ParticipantHighId = Math.Max(actorUserId, targetUserId),
+            ParticipantLow = actorUserId < targetUserId ? actor : target,
+            ParticipantHigh = actorUserId < targetUserId ? target : actor,
             RequesterId = actorUserId,
             Status = ConversationStatus.Pending,
             OpeningMessage = message,
+            PendingPairKey = $"{Math.Min(actorUserId, targetUserId)}:{Math.Max(actorUserId, targetUserId)}",
             CreatedAt = DateTime.UtcNow
         };
         await _conversationRepository.CreateAsync(conversation);
@@ -79,21 +89,45 @@ public class MessageService(
         {
             throw new InvalidOperationException("Only a pending message request can be accepted.");
         }
-
-        DateTime now = DateTime.UtcNow;
-        conversation.Status = ConversationStatus.Accepted;
-        conversation.AcceptedAt = now;
-        conversation.LastMessageAt = now;
-        await _conversationRepository.UpdateAsync(conversation);
-
-        await _conversationRepository.AddMessageAsync(new ConversationMessage
+        if (await _friendshipService.IsBlockedEitherDirectionAsync(
+                conversation.ParticipantLowId, conversation.ParticipantHighId))
         {
-            ConversationId = conversation.Id,
-            SenderId = conversation.RequesterId,
-            Content = conversation.OpeningMessage,
-            CreatedAt = now
-        });
+            throw new InvalidOperationException("Messaging is currently unavailable.");
+        }
 
+        await _conversationRepository.AcceptAsync(conversation);
+
+        bool frozen = await _friendshipService.IsBlockedEitherDirectionAsync(
+            conversation.ParticipantLowId, conversation.ParticipantHighId);
+        return ToConversationDto(conversation, actorUserId, frozen);
+    }
+
+    public async Task<ConversationDto> DeclineAsync(int actorUserId, int conversationId)
+    {
+        Conversation conversation = await LoadParticipantConversationAsync(actorUserId, conversationId);
+        if (conversation.RequesterId == actorUserId)
+        {
+            throw new UnauthorizedAccessException("Only the recipient can decline a message request.");
+        }
+        if (conversation.Status != ConversationStatus.Pending)
+        {
+            throw new InvalidOperationException("Only a pending message request can be declined.");
+        }
+        await _conversationRepository.DeclineAsync(conversation);
+        bool frozen = await _friendshipService.IsBlockedEitherDirectionAsync(
+            conversation.ParticipantLowId, conversation.ParticipantHighId);
+        return ToConversationDto(conversation, actorUserId, frozen);
+    }
+
+    public async Task<ConversationDto> CloseAsync(int actorUserId, int conversationId)
+    {
+        Conversation conversation = await LoadParticipantConversationAsync(actorUserId, conversationId);
+        if (conversation.Status != ConversationStatus.Accepted)
+        {
+            throw new InvalidOperationException("Only an accepted conversation can be closed.");
+        }
+        conversation.ClosedByUserId = actorUserId;
+        await _conversationRepository.CloseAsync(conversation);
         bool frozen = await _friendshipService.IsBlockedEitherDirectionAsync(
             conversation.ParticipantLowId, conversation.ParticipantHighId);
         return ToConversationDto(conversation, actorUserId, frozen);
@@ -140,6 +174,13 @@ public class MessageService(
         return await ToConversationDtosAsync(conversations, actorUserId);
     }
 
+    public async Task<List<ConversationDto>> GetDeclinedAsync(int actorUserId)
+    {
+        List<Conversation> conversations =
+            await _conversationRepository.GetDeclinedForUserAsync(actorUserId);
+        return await ToConversationDtosAsync(conversations, actorUserId);
+    }
+
     public async Task<List<ConversationDto>> GetConversationsAsync(int actorUserId)
     {
         List<Conversation> conversations =
@@ -158,9 +199,14 @@ public class MessageService(
         {
             return new MessagePageDto();
         }
+        if (await _friendshipService.IsBlockedEitherDirectionAsync(
+                conversation.ParticipantLowId, conversation.ParticipantHighId))
+        {
+            return new MessagePageDto();
+        }
 
         (DateTime? beforeCreatedAt, int? beforeId) = ParseCursor(before);
-        int pageSize = limit <= 0 ? DefaultPageSize : limit;
+        int pageSize = Math.Clamp(limit <= 0 ? DefaultPageSize : limit, 1, 100);
         List<ConversationMessage> messages = await _conversationRepository.GetMessagesAsync(
             conversationId, beforeCreatedAt, beforeId, pageSize);
 

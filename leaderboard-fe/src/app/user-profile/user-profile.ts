@@ -7,6 +7,7 @@ import { AuthService } from '../core/auth-service';
 import { ClerkService } from 'ngx-clerk';
 import { TranslationService } from '../core/translation.service';
 import { FriendshipService } from '../core/friendship-service';
+import { MessageService } from '../core/message-service';
 
 @Component({
   selector: 'app-user-profile',
@@ -23,7 +24,10 @@ export class UserProfileComponent implements OnInit {
   public auth = inject(AuthService);
   private translationService = inject(TranslationService);
   private friendshipService = inject(FriendshipService);
+  private messageService = inject(MessageService);
   friendRequestSent = signal(false);
+  messageRequestSent = signal(false);
+  messageRequestError = signal<string | null>(null);
   blocked = signal(false);
   blockedByOther = signal(false);
 
@@ -93,6 +97,22 @@ export class UserProfileComponent implements OnInit {
     this.friendshipService.createRequest(profile.id).subscribe({
       next: () => this.friendRequestSent.set(true),
       error: (error) => console.error('Failed to send friend request', error)
+    });
+  }
+
+  sendMessageRequest(): void {
+    const profile = this.userProfile();
+    if (profile === null ||
+        this.messageRequestSent() ||
+        this.blocked() ||
+        this.blockedByOther()) {
+      return;
+    }
+    this.messageRequestError.set(null);
+    this.messageService.createRequest(profile.id, 'Hi, I would like to start a conversation.').subscribe({
+      next: () => this.messageRequestSent.set(true),
+      error: (error: { error?: { message?: string } }) =>
+        this.messageRequestError.set(error.error?.message ?? 'Unable to send message request.')
     });
   }
 

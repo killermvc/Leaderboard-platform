@@ -17,11 +17,19 @@ public interface IConversationRepository
 
     Task<List<Conversation>> GetPendingForUserAsync(int userId);
 
+    Task<List<Conversation>> GetDeclinedForUserAsync(int userId);
+
     Task<List<Conversation>> GetAcceptedForUserAsync(int userId);
 
     Task<Conversation> CreateAsync(Conversation conversation);
 
     Task<Conversation> UpdateAsync(Conversation conversation);
+
+    Task<Conversation> AcceptAsync(Conversation conversation);
+
+    Task<Conversation> DeclineAsync(Conversation conversation);
+
+    Task<Conversation> CloseAsync(Conversation conversation);
 
     Task DeleteAsync(Conversation conversation);
 

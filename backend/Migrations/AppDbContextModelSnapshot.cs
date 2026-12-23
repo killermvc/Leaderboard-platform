@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261128223018_AddPlatformRelationships";
+    public override string LastMigrationId => "20261223203148_AddPrivateMessaging";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -104,6 +104,102 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id");
 
                 b.ToTable("ClerkWebhookEvents");
+            });
+
+        modelBuilder.Entity("Leaderboard.Models.Conversation", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(id);
+
+                b.Property<DateTime?>("AcceptedAt")
+                    .HasColumnType("datetime(6)");
+
+                b.Property<DateTime?>("ClosedAt")
+                    .HasColumnType("datetime(6)");
+
+                b.Property<int?>("ClosedByUserId")
+                    .HasColumnType("int");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("datetime(6)");
+
+                b.Property<DateTime?>("DeclinedAt")
+                    .HasColumnType("datetime(6)");
+
+                b.Property<DateTime?>("LastMessageAt")
+                    .HasColumnType("datetime(6)");
+
+                b.Property<string>("OpeningMessage")
+                    .IsRequired()
+                    .HasMaxLength(2000)
+                    .HasColumnType("varchar(2000)");
+
+                b.Property<int>("ParticipantHighId")
+                    .HasColumnType("int");
+
+                b.Property<int>("ParticipantLowId")
+                    .HasColumnType("int");
+
+                b.Property<string>("PendingPairKey")
+                    .HasMaxLength(64)
+                    .HasColumnType("varchar(64)");
+
+                b.Property<int>("RequesterId")
+                    .HasColumnType("int");
+
+                b.Property<int>("Status")
+                    .HasColumnType("int");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ClosedByUserId");
+
+                b.HasIndex("ParticipantHighId");
+
+                b.HasIndex("PendingPairKey")
+                    .IsUnique();
+
+                b.HasIndex("RequesterId");
+
+                b.HasIndex("ParticipantLowId", "ParticipantHighId", "ClosedAt");
+
+                b.HasIndex("ParticipantLowId", "ParticipantHighId", "Status");
+
+                b.ToTable("Conversations");
+            });
+
+        modelBuilder.Entity("Leaderboard.Models.ConversationMessage", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(id);
+
+                b.Property<string>("Content")
+                    .IsRequired()
+                    .HasMaxLength(2000)
+                    .HasColumnType("varchar(2000)");
+
+                b.Property<int>("ConversationId")
+                    .HasColumnType("int");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("datetime(6)");
+
+                b.Property<int>("SenderId")
+                    .HasColumnType("int");
+
+                b.HasKey("Id");
+
+                b.HasIndex("SenderId");
+
+                b.HasIndex("ConversationId", "CreatedAt", "Id");
+
+                b.ToTable("ConversationMessages");
             });
 
         modelBuilder.Entity("Leaderboard.Models.FriendRequest", b =>
@@ -524,6 +620,59 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Game");
             });
 
+        modelBuilder.Entity("Leaderboard.Models.Conversation", b =>
+            {
+                b.HasOne("Leaderboard.Models.User", "ClosedByUser")
+                    .WithMany()
+                    .HasForeignKey("ClosedByUserId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne("Leaderboard.Models.User", "ParticipantHigh")
+                    .WithMany()
+                    .HasForeignKey("ParticipantHighId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("Leaderboard.Models.User", "ParticipantLow")
+                    .WithMany()
+                    .HasForeignKey("ParticipantLowId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("Leaderboard.Models.User", "Requester")
+                    .WithMany()
+                    .HasForeignKey("RequesterId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("ClosedByUser");
+
+                b.Navigation("ParticipantHigh");
+
+                b.Navigation("ParticipantLow");
+
+                b.Navigation("Requester");
+            });
+
+        modelBuilder.Entity("Leaderboard.Models.ConversationMessage", b =>
+            {
+                b.HasOne("Leaderboard.Models.Conversation", "Conversation")
+                    .WithMany("Messages")
+                    .HasForeignKey("ConversationId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Leaderboard.Models.User", "Sender")
+                    .WithMany()
+                    .HasForeignKey("SenderId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("Conversation");
+
+                b.Navigation("Sender");
+            });
+
         modelBuilder.Entity("Leaderboard.Models.FriendRequest", b =>
             {
                 b.HasOne("Leaderboard.Models.User", "RecipientUser")
@@ -703,6 +852,11 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Role");
 
                 b.Navigation("User");
+            });
+
+        modelBuilder.Entity("Leaderboard.Models.Conversation", b =>
+            {
+                b.Navigation("Messages");
             });
 
         modelBuilder.Entity("Leaderboard.Models.Game", b =>

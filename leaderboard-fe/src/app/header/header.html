@@ -10,6 +10,7 @@
 	</form>
 	@if (authService.isAuthenticated()) {
 		<button (click)="routeToMySubmissions()" i18n="@@header.mySubmissions">My Submissions</button>
+		<button (click)="routeToMessages()" i18n="@@header.messages">Messages</button>
 		<button class="profile-button" (click)="routeToProfile()">
 			@if (profileImageUrl()) {
 				<img [src]="profileImageUrl()" alt="Profile" class="profile-avatar" i18n-alt="@@header.profileAlt" />

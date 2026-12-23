@@ -38,6 +38,8 @@ builder.Services.AddScoped<IPlayerReportRepository, PlayerReportRepository>();
 builder.Services.AddScoped<IPlayerReportService, PlayerReportService>();
 builder.Services.AddScoped<IFriendshipRepository, FriendshipRepository>();
 builder.Services.AddScoped<IFriendshipService, FriendshipService>();
+builder.Services.AddScoped<IConversationRepository, ConversationRepository>();
+builder.Services.AddScoped<IMessageService, MessageService>();
 builder.Services.AddOptions<PlayerReportRetentionOptions>()
     .Bind(builder.Configuration.GetSection(PlayerReportRetentionOptions.SectionName))
     .Validate(

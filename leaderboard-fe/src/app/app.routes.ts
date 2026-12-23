@@ -102,6 +102,16 @@ export const routes: Routes = [
     canActivate: [requireAuth]
   },
   {
+    path: 'messages',
+    loadComponent: () => import('./messages/messages').then(module => module.MessagesComponent),
+    canActivate: [requireAuth]
+  },
+  {
+    path: 'messages/:id',
+    loadComponent: () => import('./messages/messages').then(module => module.MessagesComponent),
+    canActivate: [requireAuth]
+  },
+  {
     path: 'user/:id',
     component: UserProfileComponent
   },

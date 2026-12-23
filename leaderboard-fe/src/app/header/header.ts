@@ -67,6 +67,9 @@ export class Header {
   routeToMySubmissions() {
     this.router.navigate(['/my-submissions'])
   }
+  routeToMessages() {
+    this.router.navigate(['/messages'])
+  }
   routeToModeration() {
     this.router.navigate(['/moderation/pending'])
   }

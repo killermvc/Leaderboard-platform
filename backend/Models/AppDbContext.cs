@@ -248,6 +248,14 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 			.IsRequired();
 
 		modelBuilder.Entity<Conversation>()
+			.Property(conversation => conversation.PendingPairKey)
+			.HasMaxLength(64);
+
+		modelBuilder.Entity<Conversation>()
+			.HasIndex(conversation => conversation.PendingPairKey)
+			.IsUnique();
+
+		modelBuilder.Entity<Conversation>()
 			.HasOne(conversation => conversation.ParticipantLow)
 			.WithMany()
 			.HasForeignKey(conversation => conversation.ParticipantLowId)

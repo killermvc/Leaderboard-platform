@@ -57,6 +57,19 @@ public class ConversationRepository(AppDbContext context) : IConversationReposit
             .ToListAsync();
     }
 
+    public Task<List<Conversation>> GetDeclinedForUserAsync(int userId)
+    {
+        return _context.Conversations
+            .Include(conversation => conversation.ParticipantLow)
+            .Include(conversation => conversation.ParticipantHigh)
+            .Where(conversation =>
+                conversation.Status == ConversationStatus.Declined &&
+                (conversation.ParticipantLowId == userId || conversation.ParticipantHighId == userId))
+            .OrderByDescending(conversation => conversation.DeclinedAt ?? conversation.CreatedAt)
+            .ThenByDescending(conversation => conversation.Id)
+            .ToListAsync();
+    }
+
     public Task<List<Conversation>> GetAcceptedForUserAsync(int userId)
     {
         return _context.Conversations
@@ -80,6 +93,49 @@ public class ConversationRepository(AppDbContext context) : IConversationReposit
 
     public async Task<Conversation> UpdateAsync(Conversation conversation)
     {
+        _context.Conversations.Update(conversation);
+        await _context.SaveChangesAsync();
+        return conversation;
+    }
+
+    public async Task<Conversation> AcceptAsync(Conversation conversation)
+    {
+        DateTime now = DateTime.UtcNow;
+        await using Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction transaction =
+            await _context.Database.BeginTransactionAsync();
+        conversation.Status = ConversationStatus.Accepted;
+        conversation.PendingPairKey = null;
+        conversation.AcceptedAt = now;
+        conversation.LastMessageAt = now;
+        _context.Conversations.Update(conversation);
+        _context.ConversationMessages.Add(new ConversationMessage
+        {
+            ConversationId = conversation.Id,
+            SenderId = conversation.RequesterId,
+            Content = conversation.OpeningMessage,
+            CreatedAt = now
+        });
+        await _context.SaveChangesAsync();
+        await transaction.CommitAsync();
+        return conversation;
+    }
+
+    public async Task<Conversation> DeclineAsync(Conversation conversation)
+    {
+        conversation.Status = ConversationStatus.Declined;
+        conversation.PendingPairKey = null;
+        conversation.DeclinedAt = DateTime.UtcNow;
+        _context.Conversations.Update(conversation);
+        await _context.SaveChangesAsync();
+        return conversation;
+    }
+
+    public async Task<Conversation> CloseAsync(Conversation conversation)
+    {
+        conversation.Status = ConversationStatus.Closed;
+        conversation.PendingPairKey = null;
+        conversation.ClosedAt = DateTime.UtcNow;
+        conversation.ClosedByUserId = conversation.ClosedByUserId;
         _context.Conversations.Update(conversation);
         await _context.SaveChangesAsync();
         return conversation;
