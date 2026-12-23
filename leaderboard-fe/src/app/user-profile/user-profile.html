@@ -82,6 +82,14 @@
                   <span class="label" i18n="@@userProfile.submissions">Submissions</span>
                 </div>
               </div>
+              @if (auth.currentUserIdSig() !== null && auth.currentUserIdSig() !== userProfile()!.id) {
+                <button
+                  type="button"
+                  class="report-ranking"
+                  (click)="openReportForm(ranking.gameId); $event.stopPropagation()">
+                  Report player
+                </button>
+              }
             </div>
           }
         </div>

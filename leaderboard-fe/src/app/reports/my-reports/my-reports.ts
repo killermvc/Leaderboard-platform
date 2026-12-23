@@ -21,7 +21,7 @@ import { PlayerReportReporter, PlayerReportService } from '../../core/player-rep
           <article>
             <h2>Report #{{ report.id }}</h2>
             <p>Status: {{ statusLabel(report.status) }}</p>
-            @if (report.status !== 2) {
+            @if (report.status === 0) {
               <label [for]="'note-' + report.id">Note</label>
               <textarea
                 [id]="'note-' + report.id"

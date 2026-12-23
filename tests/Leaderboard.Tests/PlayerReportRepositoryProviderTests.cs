@@ -1,4 +1,6 @@
 using Leaderboard.Models;
+using Leaderboard.Repositories;
+using Leaderboard.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Xunit;
@@ -57,12 +59,16 @@ public class PlayerReportRepositoryProviderTests
             Assert.Equal(1, successes);
 
             await using var closeContext = CreateContext(connectionString);
+            var closeRepository = new PlayerReportRepository(closeContext);
+            var closeService = new PlayerReportService(closeRepository, closeContext);
             PlayerReport open = await closeContext.PlayerReports
                 .FirstAsync(report => report.OpenTargetKey == openKey);
-            open.Status = PlayerReportStatus.Closed;
-            open.ClosedAt = DateTime.UtcNow;
-            open.OpenTargetKey = null;
-            await closeContext.SaveChangesAsync();
+            await closeService.BeginReviewAsync(reporter.Id, open.Id);
+            await closeService.CloseAsync(
+                reporter.Id,
+                open.Id,
+                PlayerReportResolution.NoAction,
+                "provider test close");
 
             await using var later = CreateContext(connectionString);
             later.PlayerReports.Add(NewReport(reporter.Id, target.Id, openKey));

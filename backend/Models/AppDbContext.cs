@@ -19,6 +19,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 	public DbSet<FriendRequest> FriendRequests { get; set; } = null!;
 	public DbSet<Friendship> Friendships { get; set; } = null!;
 	public DbSet<UserBlock> UserBlocks { get; set; } = null!;
+	public DbSet<Conversation> Conversations { get; set; } = null!;
+	public DbSet<ConversationMessage> ConversationMessages { get; set; } = null!;
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
@@ -239,6 +241,76 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 		modelBuilder.Entity<UserBlock>()
 			.HasIndex(block => new { block.BlockerUserId, block.BlockedUserId })
 			.IsUnique();
+
+		modelBuilder.Entity<Conversation>()
+			.Property(conversation => conversation.OpeningMessage)
+			.HasMaxLength(2000)
+			.IsRequired();
+
+		modelBuilder.Entity<Conversation>()
+			.HasOne(conversation => conversation.ParticipantLow)
+			.WithMany()
+			.HasForeignKey(conversation => conversation.ParticipantLowId)
+			.OnDelete(DeleteBehavior.Restrict);
+
+		modelBuilder.Entity<Conversation>()
+			.HasOne(conversation => conversation.ParticipantHigh)
+			.WithMany()
+			.HasForeignKey(conversation => conversation.ParticipantHighId)
+			.OnDelete(DeleteBehavior.Restrict);
+
+		modelBuilder.Entity<Conversation>()
+			.HasOne(conversation => conversation.Requester)
+			.WithMany()
+			.HasForeignKey(conversation => conversation.RequesterId)
+			.OnDelete(DeleteBehavior.Restrict);
+
+		modelBuilder.Entity<Conversation>()
+			.HasOne(conversation => conversation.ClosedByUser)
+			.WithMany()
+			.HasForeignKey(conversation => conversation.ClosedByUserId)
+			.OnDelete(DeleteBehavior.Restrict);
+
+		modelBuilder.Entity<Conversation>()
+			.HasIndex(conversation => new
+			{
+				conversation.ParticipantLowId,
+				conversation.ParticipantHighId,
+				conversation.Status
+			});
+
+		modelBuilder.Entity<Conversation>()
+			.HasIndex(conversation => new
+			{
+				conversation.ParticipantLowId,
+				conversation.ParticipantHighId,
+				conversation.ClosedAt
+			});
+
+		modelBuilder.Entity<ConversationMessage>()
+			.Property(message => message.Content)
+			.HasMaxLength(2000)
+			.IsRequired();
+
+		modelBuilder.Entity<ConversationMessage>()
+			.HasOne(message => message.Conversation)
+			.WithMany(conversation => conversation.Messages)
+			.HasForeignKey(message => message.ConversationId)
+			.OnDelete(DeleteBehavior.Cascade);
+
+		modelBuilder.Entity<ConversationMessage>()
+			.HasOne(message => message.Sender)
+			.WithMany()
+			.HasForeignKey(message => message.SenderId)
+			.OnDelete(DeleteBehavior.Restrict);
+
+		modelBuilder.Entity<ConversationMessage>()
+			.HasIndex(message => new
+			{
+				message.ConversationId,
+				message.CreatedAt,
+				message.Id
+			});
     }
 }
 

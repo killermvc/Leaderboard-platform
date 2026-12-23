@@ -43,7 +43,18 @@ public class PlayerReportService(
             SubmittedAt = DateTime.UtcNow
         };
 
-        await _reportRepository.CreateAsync(report);
+        try
+        {
+            await _reportRepository.CreateAsync(report);
+        }
+        catch (DbUpdateException)
+        {
+            // A concurrent submission for the same reporter/target won the unique-index race
+            // between the pre-check above and this insert. Surface it through the existing
+            // "already exists" conflict path instead of a generic 500.
+            throw new InvalidOperationException("An open report already exists for this player.");
+        }
+
         return new PlayerReportReceiptDto
         {
             Id = report.Id,
@@ -69,6 +80,8 @@ public class PlayerReportService(
         PlayerReport? report = await _reportRepository.GetOwnedAsync(reportId, reporterUserId);
         if (report is null)
             return null;
+        if (report.Status == PlayerReportStatus.InReview)
+            throw new InvalidOperationException("A report in review cannot be updated.");
         if (report.Status == PlayerReportStatus.Closed)
             throw new InvalidOperationException("A closed report cannot be updated.");
 
@@ -110,11 +123,28 @@ public class PlayerReportService(
         };
     }
 
-    public async Task<List<PlayerReportReviewerDto>> GetAdminQueueAsync(int limit, int offset)
+    public async Task<List<PlayerReportQueueItemDto>> GetAdminQueueAsync(int adminUserId, int limit, int offset)
     {
         List<PlayerReport> reports =
-            await _reportRepository.GetAdminQueueAsync(Math.Clamp(limit, 1, 100), Math.Max(0, offset));
-        return reports.Select(ToReviewerDto).ToList();
+            await _reportRepository.GetAdminQueueAsync(
+                adminUserId, Math.Clamp(limit, 1, 100), Math.Max(0, offset));
+        return reports.Select(ToQueueItemDto).ToList();
+    }
+
+    private static PlayerReportQueueItemDto ToQueueItemDto(PlayerReport report)
+    {
+        return new PlayerReportQueueItemDto
+        {
+            Id = report.Id,
+            TargetUserId = report.TargetUserId,
+            GameId = report.GameId,
+            Reason = report.Reason,
+            Note = report.Note,
+            Status = report.Status,
+            SubmittedAt = report.SubmittedAt,
+            ReviewedAt = report.ReviewedAt,
+            ClosedAt = report.ClosedAt
+        };
     }
 
     public async Task<PlayerReportReviewerDto?> BeginReviewAsync(int adminUserId, int reportId)
@@ -160,6 +190,7 @@ public class PlayerReportService(
         report.Resolution = resolution;
         report.InternalNote = internalNote.Trim();
         report.ReviewedByUserId = adminUserId;
+        report.OpenTargetKey = null;
         report.ClosedAt = DateTime.UtcNow;
         report.UpdatedAt = report.ClosedAt;
         await _reportRepository.UpdateAsync(report);

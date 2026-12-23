@@ -9,7 +9,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Leaderboard.Controllers;
 
 [ApiController]
-[Route("player-safety/reports")]
+[Route("api/player-safety/reports")]
 public class PlayerSafetyReportsController(
     IPlayerReportService reportService,
     ILogger<PlayerSafetyReportsController> logger) : ControllerBase
@@ -133,8 +133,10 @@ public class PlayerSafetyReportsController(
     {
         if (User.GetApiKeyId().HasValue)
             return Unauthorized(new { message = "API-key principals cannot review player reports." });
-        List<PlayerReportReviewerDto> reports =
-            await _reportService.GetAdminQueueAsync(limit, offset);
+        if (!TryGetReporterId(out int adminUserId))
+            return Unauthorized(new { message = "A valid platform user identity is required." });
+        List<PlayerReportQueueItemDto> reports =
+            await _reportService.GetAdminQueueAsync(adminUserId, limit, offset);
         return Ok(reports);
     }
 

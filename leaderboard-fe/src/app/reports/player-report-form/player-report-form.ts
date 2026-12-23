@@ -86,13 +86,18 @@ export class PlayerReportFormComponent {
     }
 
     const raw = this.form.getRawValue();
+    const gameIdParam = this.route.snapshot.queryParamMap.get('gameId');
+    const parsedGameId = gameIdParam !== null ? Number(gameIdParam) : null;
+    const gameId = parsedGameId !== null && Number.isInteger(parsedGameId) && parsedGameId > 0
+      ? parsedGameId
+      : null;
     this.submitting.set(true);
     this.error.set(null);
     this.reportService.submit({
         targetUserId,
         reason: Number(raw.reason),
         note: raw.note.trim() || null,
-        gameId: null
+        gameId
       }).subscribe({
       next: receipt => {
         this.receipt.set(receipt);

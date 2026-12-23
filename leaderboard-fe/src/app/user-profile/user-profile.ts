@@ -78,12 +78,13 @@ export class UserProfileComponent implements OnInit {
     this.router.navigate(['/games', gameId], { queryParams: { leaderboardId } });
   }
 
-  openReportForm(): void {
+  openReportForm(gameId?: number): void {
     const profile = this.userProfile();
     if (profile === null || this.auth.currentUserIdSig() === profile.id) {
       return;
     }
-    this.router.navigate(['/reports/player', profile.id]);
+    const queryParams = gameId !== undefined && gameId > 0 ? { gameId } : {};
+    this.router.navigate(['/reports/player', profile.id], { queryParams });
   }
 
   sendFriendRequest(): void {

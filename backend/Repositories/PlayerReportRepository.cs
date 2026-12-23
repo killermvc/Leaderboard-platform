@@ -52,11 +52,15 @@ public class PlayerReportRepository(AppDbContext context) : IPlayerReportReposit
         await _context.SaveChangesAsync();
     }
 
-    public Task<List<PlayerReport>> GetAdminQueueAsync(int limit, int offset)
+    public Task<List<PlayerReport>> GetAdminQueueAsync(int adminUserId, int limit, int offset)
     {
         return _context.PlayerReports
+            .Where(report =>
+                report.Status != PlayerReportStatus.Closed &&
+                report.TargetUserId != adminUserId)
             .OrderBy(report => report.Status)
             .ThenByDescending(report => report.SubmittedAt)
+            .ThenBy(report => report.Id)
             .Skip(offset)
             .Take(limit)
             .ToListAsync();

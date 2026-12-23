@@ -169,6 +169,35 @@ public class PlayerReportControllerTests
         Assert.IsType<OkObjectResult>(result);
     }
 
+    [Fact]
+    public void RouteTemplate_UsesApiPlayerSafetyReportsPrefix()
+    {
+        var route = typeof(PlayerSafetyReportsController)
+            .GetCustomAttributes(typeof(Microsoft.AspNetCore.Mvc.RouteAttribute), inherit: false)
+            .Cast<Microsoft.AspNetCore.Mvc.RouteAttribute>()
+            .Single();
+
+        Assert.Equal("api/player-safety/reports", route.Template);
+    }
+
+    [Fact]
+    public async Task Submit_WhenServiceReportsExistingOpenReport_ReturnsConflict()
+    {
+        var service = new Mock<IPlayerReportService>();
+        service.Setup(item => item.SubmitAsync(8, 9, It.IsAny<PlayerReportSubmitDto>()))
+            .ThrowsAsync(new InvalidOperationException(
+                "An open report already exists for this player."));
+        var controller = CreateController(service, "8");
+
+        var result = await controller.Submit(new PlayerReportSubmitDto
+        {
+            TargetUserId = 9,
+            Reason = Models.PlayerReportReason.Harassment
+        });
+
+        Assert.IsType<ConflictObjectResult>(result);
+    }
+
     private static PlayerSafetyReportsController CreateController(
         Mock<IPlayerReportService> service,
         string userId)

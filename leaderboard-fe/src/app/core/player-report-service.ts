@@ -3,6 +3,14 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 
+/**
+ * Path segment for the player-safety report API. `environment.apiUrl` already ends
+ * in `/api`, so this segment intentionally omits the `api/` prefix. The backend
+ * controller is routed at `api/player-safety/reports`; both must resolve to the same
+ * endpoint.
+ */
+export const PLAYER_REPORT_ROUTE = 'player-safety/reports';
+
 export interface PlayerReportReporter {
   id: number;
   targetUserId: number;
@@ -28,11 +36,24 @@ export interface PlayerReportReviewer {
   closedAt?: string | null;
 }
 
+/** Queue-list projection: no reporter identity or internal note (detail-only). */
+export interface PlayerReportQueueItem {
+  id: number;
+  targetUserId: number;
+  gameId?: number | null;
+  reason: number;
+  note?: string | null;
+  status: number;
+  submittedAt: string;
+  reviewedAt?: string | null;
+  closedAt?: string | null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class PlayerReportService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl =
-    `${environment.apiUrl.replace(/\/auth$/, '')}/player-safety/reports`;
+    `${environment.apiUrl.replace(/\/auth$/, '')}/${PLAYER_REPORT_ROUTE}`;
 
   submit(request: {
     targetUserId: number;
@@ -61,10 +82,14 @@ export class PlayerReportService {
       {});
   }
 
-  getAdminQueue(limit = 20, offset = 0): Observable<PlayerReportReviewer[]> {
-    return this.http.get<PlayerReportReviewer[]>(
+  getAdminQueue(limit = 20, offset = 0): Observable<PlayerReportQueueItem[]> {
+    return this.http.get<PlayerReportQueueItem[]>(
       `${this.baseUrl}/admin/queue`,
       { params: { limit, offset } });
+  }
+
+  getAdminDetail(reportId: number): Observable<PlayerReportReviewer> {
+    return this.http.get<PlayerReportReviewer>(`${this.baseUrl}/admin/${reportId}`);
   }
 
   beginReview(reportId: number): Observable<PlayerReportReviewer> {

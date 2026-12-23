@@ -49,6 +49,24 @@ public class PlayerReportReviewerDto
     public DateTime? ClosedAt { get; set; }
 }
 
+/// <summary>
+/// Queue-list projection. Deliberately omits reporter identity and internal review
+/// notes so a list response cannot leak them; the guarded detail endpoint supplies
+/// the full <see cref="PlayerReportReviewerDto"/> for an authorized reviewer.
+/// </summary>
+public class PlayerReportQueueItemDto
+{
+    public int Id { get; set; }
+    public int TargetUserId { get; set; }
+    public int? GameId { get; set; }
+    public PlayerReportReason Reason { get; set; }
+    public string? Note { get; set; }
+    public PlayerReportStatus Status { get; set; }
+    public DateTime SubmittedAt { get; set; }
+    public DateTime? ReviewedAt { get; set; }
+    public DateTime? ClosedAt { get; set; }
+}
+
 public class PlayerReportCloseDto
 {
     public PlayerReportResolution Resolution { get; set; }
