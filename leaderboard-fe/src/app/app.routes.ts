@@ -78,6 +78,11 @@ export const routes: Routes = [
     canActivate: [requireAuth]
   },
   {
+    path: 'games/:id/forum',
+    loadComponent: () => import('./game-forum/game-forum')
+      .then(module => module.GameForumComponent)
+  },
+  {
     path: 'games/:id/api-keys',
     component: ApiKeysComponent,
     canActivate: [requireAuth]

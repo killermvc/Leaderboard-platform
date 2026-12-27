@@ -1,0 +1,110 @@
+<div class="forum-shell">
+  <a routerLink="/games" class="back-link">← Back to Games</a>
+
+  <header class="forum-header">
+    <p class="eyebrow">Game Forum</p>
+    <h1>{{ game()?.name ?? 'Forum' }}</h1>
+  </header>
+
+  @if (loading()) {
+    <p class="state">Loading forum...</p>
+  } @else {
+    @if (error()) {
+      <p class="error">{{ error() }}</p>
+    }
+    @if (success()) {
+      <p class="success">{{ success() }}</p>
+    }
+
+    @if (authService.isAuthenticated()) {
+      <section class="composer">
+        <h2>Create a post</h2>
+        <form [formGroup]="postForm" (ngSubmit)="createPost()">
+          <label for="title">Title (optional)</label>
+          <input id="title" type="text" formControlName="title" />
+          <label for="content">Post</label>
+          <textarea id="content" rows="4" formControlName="content"></textarea>
+          <button type="submit" [disabled]="postForm.invalid">Post</button>
+        </form>
+      </section>
+    } @else {
+      <p class="login-note">
+        <a routerLink="/auth/login">Sign in</a> to post or reply.
+      </p>
+    }
+
+    @if (posts().length === 0) {
+      <p class="state">No posts yet.</p>
+    } @else {
+      <section class="post-list">
+        @for (post of posts(); track post.id) {
+          <article class="post">
+            @if (post.title) {
+              <h2>{{ post.title }}</h2>
+            }
+            <p class="meta">{{ post.author.username ?? 'Player' }} · {{ post.createdAt | date:'medium' }}</p>
+            <p class="content">{{ post.content }}</p>
+
+            @if (authService.isAuthenticated()) {
+              <div class="actions">
+                <button type="button" (click)="openReply(post.id)">Reply</button>
+                <button type="button" (click)="reportPostId.set(reportPostId() === post.id ? null : post.id); reportForm.reset({ reason: 3, note: '' })">
+                  Report
+                </button>
+              </div>
+              @if (reportPostId() === post.id) {
+                <form [formGroup]="reportForm" (ngSubmit)="reportPost(post.id)" class="inline-form">
+                  <label [for]="'report-reason-' + post.id">Reason</label>
+                  <select [id]="'report-reason-' + post.id" formControlName="reason">
+                    <option [value]="0">Spam</option>
+                    <option [value]="1">Harassment</option>
+                    <option [value]="2">Inappropriate content</option>
+                    <option [value]="3">Other</option>
+                  </select>
+                  <textarea rows="2" formControlName="note" aria-label="Report note"></textarea>
+                  <button type="submit" [disabled]="reportForm.invalid">Send report</button>
+                </form>
+              }
+              @if (replyPostId() === post.id) {
+                <form [formGroup]="replyForm" (ngSubmit)="createReply(post.id)" class="inline-form">
+                  <textarea rows="3" formControlName="content" aria-label="Reply"></textarea>
+                  <button type="submit" [disabled]="replyForm.invalid">Send reply</button>
+                </form>
+              }
+            }
+
+            @for (reply of post.replies; track reply.id) {
+              <div class="reply">
+                <p class="meta">{{ reply.author.username ?? 'Player' }} · {{ reply.createdAt | date:'medium' }}</p>
+                <p>{{ reply.content }}</p>
+              </div>
+            }
+
+            @if (canModerate()) {
+              <div class="moderation-actions">
+                <button type="button" (click)="hidePost(post.id)">Hide</button>
+                <button type="button" (click)="removePost(post.id)">Remove</button>
+              </div>
+            }
+          </article>
+        }
+      </section>
+    }
+
+    @if (canModerate()) {
+      <section class="report-queue">
+        <h2>Forum report queue</h2>
+        @if (reports().length === 0) {
+          <p class="state">No open reports.</p>
+        } @else {
+          @for (report of reports(); track report.id) {
+            <article>
+              <p>Post #{{ report.postId }} · report #{{ report.id }}</p>
+              <p>{{ report.note || 'No note provided' }}</p>
+            </article>
+          }
+        }
+      </section>
+    }
+  }
+</div>

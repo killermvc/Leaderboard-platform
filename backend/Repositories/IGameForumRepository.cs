@@ -1,0 +1,19 @@
+using Leaderboard.Models;
+
+namespace Leaderboard.Repositories;
+
+public interface IGameForumRepository
+{
+    Task<List<GameForumPost>> GetPostsAsync(int gameId, int limit, int offset);
+    Task<GameForumPost?> GetPostAsync(int postId);
+    Task<GameForumPost> CreatePostAsync(GameForumPost post);
+    Task<GameForumReply> CreateReplyAsync(GameForumReply reply);
+    Task<GameForumReply?> GetReplyAsync(int replyId);
+    Task<GameForumPost> UpdatePostAsync(GameForumPost post);
+    Task<GameForumReply> UpdateReplyAsync(GameForumReply reply);
+    Task<GameForumReport> CreateReportAsync(GameForumReport report);
+    Task<GameForumReport?> GetOpenReportAsync(int reporterUserId, int postId);
+    Task<GameForumReport?> GetReportAsync(int reportId);
+    Task<List<GameForumReport>> GetReportsAsync(int gameId, int limit, int offset);
+    Task<GameForumReport> UpdateReportAsync(GameForumReport report);
+}

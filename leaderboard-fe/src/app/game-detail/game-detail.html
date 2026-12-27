@@ -23,6 +23,7 @@
         }
         <!-- Admin/Moderator Actions -->
         <div class="admin-actions">
+          <button class="btn-secondary" (click)="goToForum()" i18n="@@gameDetail.forum">💬 Forum</button>
           @if (canConfigure()) {
             <button class="btn-secondary" (click)="goToConfigure()" i18n="@@gameDetail.configureGame">⚙ Configure Game</button>
           }

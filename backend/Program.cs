@@ -40,6 +40,8 @@ builder.Services.AddScoped<IFriendshipRepository, FriendshipRepository>();
 builder.Services.AddScoped<IFriendshipService, FriendshipService>();
 builder.Services.AddScoped<IConversationRepository, ConversationRepository>();
 builder.Services.AddScoped<IMessageService, MessageService>();
+builder.Services.AddScoped<IGameForumRepository, GameForumRepository>();
+builder.Services.AddScoped<IGameForumService, GameForumService>();
 builder.Services.AddOptions<PlayerReportRetentionOptions>()
     .Bind(builder.Configuration.GetSection(PlayerReportRetentionOptions.SectionName))
     .Validate(

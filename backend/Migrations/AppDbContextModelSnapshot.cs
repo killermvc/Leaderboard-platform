@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261223203148_AddPrivateMessaging";
+    public override string LastMigrationId => "20261227195231_AddGameForums";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -289,6 +289,165 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("OwnerId");
 
                 b.ToTable("Games");
+            });
+
+        modelBuilder.Entity("Leaderboard.Models.GameForumPost", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(id);
+
+                b.Property<int>("AuthorUserId")
+                    .HasColumnType("int");
+
+                b.Property<string>("Content")
+                    .IsRequired()
+                    .HasMaxLength(5000)
+                    .HasColumnType("varchar(5000)");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("datetime(6)");
+
+                b.Property<int>("GameId")
+                    .HasColumnType("int");
+
+                b.Property<DateTime?>("ModeratedAt")
+                    .HasColumnType("datetime(6)");
+
+                b.Property<int?>("ModeratedByUserId")
+                    .HasColumnType("int");
+
+                b.Property<string>("ModerationReason")
+                    .HasColumnType("longtext");
+
+                b.Property<int>("Status")
+                    .HasColumnType("int");
+
+                b.Property<string>("Title")
+                    .HasMaxLength(200)
+                    .HasColumnType("varchar(200)");
+
+                b.Property<DateTime?>("UpdatedAt")
+                    .HasColumnType("datetime(6)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("AuthorUserId");
+
+                b.HasIndex("ModeratedByUserId");
+
+                b.HasIndex("GameId", "CreatedAt");
+
+                b.ToTable("GameForumPosts");
+            });
+
+        modelBuilder.Entity("Leaderboard.Models.GameForumReply", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(id);
+
+                b.Property<int>("AuthorUserId")
+                    .HasColumnType("int");
+
+                b.Property<string>("Content")
+                    .IsRequired()
+                    .HasMaxLength(5000)
+                    .HasColumnType("varchar(5000)");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("datetime(6)");
+
+                b.Property<DateTime?>("ModeratedAt")
+                    .HasColumnType("datetime(6)");
+
+                b.Property<int?>("ModeratedByUserId")
+                    .HasColumnType("int");
+
+                b.Property<string>("ModerationReason")
+                    .HasColumnType("longtext");
+
+                b.Property<int>("PostId")
+                    .HasColumnType("int");
+
+                b.Property<int>("Status")
+                    .HasColumnType("int");
+
+                b.Property<DateTime?>("UpdatedAt")
+                    .HasColumnType("datetime(6)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("AuthorUserId");
+
+                b.HasIndex("ModeratedByUserId");
+
+                b.HasIndex("PostId", "CreatedAt");
+
+                b.ToTable("GameForumReplies");
+            });
+
+        modelBuilder.Entity("Leaderboard.Models.GameForumReport", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(id);
+
+                b.Property<DateTime?>("ClosedAt")
+                    .HasColumnType("datetime(6)");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("datetime(6)");
+
+                b.Property<int>("GameId")
+                    .HasColumnType("int");
+
+                b.Property<string>("Note")
+                    .HasMaxLength(500)
+                    .HasColumnType("varchar(500)");
+
+                b.Property<int>("PostId")
+                    .HasColumnType("int");
+
+                b.Property<int>("Reason")
+                    .HasColumnType("int");
+
+                b.Property<int>("ReporterUserId")
+                    .HasColumnType("int");
+
+                b.Property<int?>("Resolution")
+                    .HasColumnType("int");
+
+                b.Property<string>("ResolutionNote")
+                    .HasMaxLength(500)
+                    .HasColumnType("varchar(500)");
+
+                b.Property<DateTime?>("ReviewedAt")
+                    .HasColumnType("datetime(6)");
+
+                b.Property<int?>("ReviewedByUserId")
+                    .HasColumnType("int");
+
+                b.Property<int>("Status")
+                    .HasColumnType("int");
+
+                b.HasKey("Id");
+
+                b.HasIndex("PostId");
+
+                b.HasIndex("ReporterUserId");
+
+                b.HasIndex("ReviewedByUserId");
+
+                b.HasIndex("GameId", "Status", "CreatedAt");
+
+                b.ToTable("GameForumReports");
             });
 
         modelBuilder.Entity("Leaderboard.Models.GameModerator", b =>
@@ -721,6 +880,92 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Owner");
             });
 
+        modelBuilder.Entity("Leaderboard.Models.GameForumPost", b =>
+            {
+                b.HasOne("Leaderboard.Models.User", "AuthorUser")
+                    .WithMany()
+                    .HasForeignKey("AuthorUserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("Leaderboard.Models.Game", "Game")
+                    .WithMany()
+                    .HasForeignKey("GameId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Leaderboard.Models.User", "ModeratedByUser")
+                    .WithMany()
+                    .HasForeignKey("ModeratedByUserId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.Navigation("AuthorUser");
+
+                b.Navigation("Game");
+
+                b.Navigation("ModeratedByUser");
+            });
+
+        modelBuilder.Entity("Leaderboard.Models.GameForumReply", b =>
+            {
+                b.HasOne("Leaderboard.Models.User", "AuthorUser")
+                    .WithMany()
+                    .HasForeignKey("AuthorUserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("Leaderboard.Models.User", "ModeratedByUser")
+                    .WithMany()
+                    .HasForeignKey("ModeratedByUserId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne("Leaderboard.Models.GameForumPost", "Post")
+                    .WithMany("Replies")
+                    .HasForeignKey("PostId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("AuthorUser");
+
+                b.Navigation("ModeratedByUser");
+
+                b.Navigation("Post");
+            });
+
+        modelBuilder.Entity("Leaderboard.Models.GameForumReport", b =>
+            {
+                b.HasOne("Leaderboard.Models.Game", "Game")
+                    .WithMany()
+                    .HasForeignKey("GameId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("Leaderboard.Models.GameForumPost", "Post")
+                    .WithMany()
+                    .HasForeignKey("PostId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Leaderboard.Models.User", "ReporterUser")
+                    .WithMany()
+                    .HasForeignKey("ReporterUserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("Leaderboard.Models.User", "ReviewedByUser")
+                    .WithMany()
+                    .HasForeignKey("ReviewedByUserId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.Navigation("Game");
+
+                b.Navigation("Post");
+
+                b.Navigation("ReporterUser");
+
+                b.Navigation("ReviewedByUser");
+            });
+
         modelBuilder.Entity("Leaderboard.Models.GameModerator", b =>
             {
                 b.HasOne("Leaderboard.Models.Game", "Game")
@@ -862,6 +1107,11 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("Leaderboard.Models.Game", b =>
             {
                 b.Navigation("Leaderboards");
+            });
+
+        modelBuilder.Entity("Leaderboard.Models.GameForumPost", b =>
+            {
+                b.Navigation("Replies");
             });
 
         modelBuilder.Entity("Leaderboard.Models.Role", b =>

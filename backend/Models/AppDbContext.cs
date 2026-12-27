@@ -21,6 +21,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 	public DbSet<UserBlock> UserBlocks { get; set; } = null!;
 	public DbSet<Conversation> Conversations { get; set; } = null!;
 	public DbSet<ConversationMessage> ConversationMessages { get; set; } = null!;
+	public DbSet<GameForumPost> GameForumPosts { get; set; } = null!;
+	public DbSet<GameForumReply> GameForumReplies { get; set; } = null!;
+	public DbSet<GameForumReport> GameForumReports { get; set; } = null!;
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
@@ -319,6 +322,97 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 				message.CreatedAt,
 				message.Id
 			});
+
+		modelBuilder.Entity<GameForumPost>()
+			.Property(post => post.Title)
+			.HasMaxLength(200);
+
+		modelBuilder.Entity<GameForumPost>()
+			.Property(post => post.Content)
+			.HasMaxLength(5000)
+			.IsRequired();
+
+		modelBuilder.Entity<GameForumPost>()
+			.HasOne(post => post.Game)
+			.WithMany()
+			.HasForeignKey(post => post.GameId)
+			.OnDelete(DeleteBehavior.Cascade);
+
+		modelBuilder.Entity<GameForumPost>()
+			.HasOne(post => post.AuthorUser)
+			.WithMany()
+			.HasForeignKey(post => post.AuthorUserId)
+			.OnDelete(DeleteBehavior.Restrict);
+
+		modelBuilder.Entity<GameForumPost>()
+			.HasOne(post => post.ModeratedByUser)
+			.WithMany()
+			.HasForeignKey(post => post.ModeratedByUserId)
+			.OnDelete(DeleteBehavior.Restrict);
+
+		modelBuilder.Entity<GameForumPost>()
+			.HasIndex(post => new { post.GameId, post.CreatedAt });
+
+		modelBuilder.Entity<GameForumReply>()
+			.Property(reply => reply.Content)
+			.HasMaxLength(5000)
+			.IsRequired();
+
+		modelBuilder.Entity<GameForumReply>()
+			.HasOne(reply => reply.Post)
+			.WithMany(post => post.Replies)
+			.HasForeignKey(reply => reply.PostId)
+			.OnDelete(DeleteBehavior.Cascade);
+
+		modelBuilder.Entity<GameForumReply>()
+			.HasOne(reply => reply.AuthorUser)
+			.WithMany()
+			.HasForeignKey(reply => reply.AuthorUserId)
+			.OnDelete(DeleteBehavior.Restrict);
+
+		modelBuilder.Entity<GameForumReply>()
+			.HasOne(reply => reply.ModeratedByUser)
+			.WithMany()
+			.HasForeignKey(reply => reply.ModeratedByUserId)
+			.OnDelete(DeleteBehavior.Restrict);
+
+		modelBuilder.Entity<GameForumReply>()
+			.HasIndex(reply => new { reply.PostId, reply.CreatedAt });
+
+		modelBuilder.Entity<GameForumReport>()
+			.Property(report => report.Note)
+			.HasMaxLength(500);
+
+		modelBuilder.Entity<GameForumReport>()
+			.Property(report => report.ResolutionNote)
+			.HasMaxLength(500);
+
+		modelBuilder.Entity<GameForumReport>()
+			.HasOne(report => report.ReporterUser)
+			.WithMany()
+			.HasForeignKey(report => report.ReporterUserId)
+			.OnDelete(DeleteBehavior.Restrict);
+
+		modelBuilder.Entity<GameForumReport>()
+			.HasOne(report => report.Game)
+			.WithMany()
+			.HasForeignKey(report => report.GameId)
+			.OnDelete(DeleteBehavior.Restrict);
+
+		modelBuilder.Entity<GameForumReport>()
+			.HasOne(report => report.Post)
+			.WithMany()
+			.HasForeignKey(report => report.PostId)
+			.OnDelete(DeleteBehavior.Cascade);
+
+		modelBuilder.Entity<GameForumReport>()
+			.HasOne(report => report.ReviewedByUser)
+			.WithMany()
+			.HasForeignKey(report => report.ReviewedByUserId)
+			.OnDelete(DeleteBehavior.Restrict);
+
+		modelBuilder.Entity<GameForumReport>()
+			.HasIndex(report => new { report.GameId, report.Status, report.CreatedAt });
     }
 }
 
