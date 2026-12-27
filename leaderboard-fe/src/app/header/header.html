@@ -10,7 +10,12 @@
 	</form>
 	@if (authService.isAuthenticated()) {
 		<button (click)="routeToMySubmissions()" i18n="@@header.mySubmissions">My Submissions</button>
+		<button (click)="routeToFriends()" i18n="@@header.friends">Friends</button>
 		<button (click)="routeToMessages()" i18n="@@header.messages">Messages</button>
+		<button (click)="routeToMyReports()" i18n="@@header.reports">Reports</button>
+		@if (authService.hasRole('Admin')) {
+			<button (click)="routeToAdminReports()" i18n="@@header.adminReports">Admin Reports</button>
+		}
 		<button class="profile-button" (click)="routeToProfile()">
 			@if (profileImageUrl()) {
 				<img [src]="profileImageUrl()" alt="Profile" class="profile-avatar" i18n-alt="@@header.profileAlt" />

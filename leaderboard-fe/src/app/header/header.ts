@@ -70,6 +70,15 @@ export class Header {
   routeToMessages() {
     this.router.navigate(['/messages'])
   }
+  routeToFriends() {
+    this.router.navigate(['/friends'])
+  }
+  routeToMyReports() {
+    this.router.navigate(['/reports/mine'])
+  }
+  routeToAdminReports() {
+    this.router.navigate(['/admin/reports'])
+  }
   routeToModeration() {
     this.router.navigate(['/moderation/pending'])
   }

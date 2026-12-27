@@ -17,6 +17,8 @@ public class ConversationsController(IMessageService messageService) : Controlle
     [Authorize]
     public async Task<IActionResult> CreateRequest([FromBody] MessageRequestCreateDto? request)
     {
+        if (User.GetApiKeyId().HasValue)
+            return Unauthorized(new { message = "API-key principals cannot send message requests." });
         if (!TryGetJwtActor(out int actorUserId))
         {
             return Unauthorized(new { message = "A valid platform user identity is required." });
@@ -41,6 +43,8 @@ public class ConversationsController(IMessageService messageService) : Controlle
     [Authorize]
     public async Task<IActionResult> GetPending()
     {
+        if (User.GetApiKeyId().HasValue)
+            return Unauthorized(new { message = "API-key principals cannot view message requests." });
         if (!TryGetJwtActor(out int actorUserId))
         {
             return Unauthorized(new { message = "A valid platform user identity is required." });
@@ -52,6 +56,8 @@ public class ConversationsController(IMessageService messageService) : Controlle
     [Authorize]
     public async Task<IActionResult> GetDeclined()
     {
+        if (User.GetApiKeyId().HasValue)
+            return Unauthorized(new { message = "API-key principals cannot view declined message requests." });
         if (!TryGetJwtActor(out int actorUserId))
         {
             return Unauthorized(new { message = "A valid platform user identity is required." });
@@ -63,6 +69,8 @@ public class ConversationsController(IMessageService messageService) : Controlle
     [Authorize]
     public async Task<IActionResult> GetAccepted()
     {
+        if (User.GetApiKeyId().HasValue)
+            return Unauthorized(new { message = "API-key principals cannot view conversations." });
         if (!TryGetJwtActor(out int actorUserId))
         {
             return Unauthorized(new { message = "A valid platform user identity is required." });
@@ -87,6 +95,8 @@ public class ConversationsController(IMessageService messageService) : Controlle
 
     private async Task<IActionResult> Transition(int conversationId, string action)
     {
+        if (User.GetApiKeyId().HasValue)
+            return Unauthorized(new { message = $"API-key principals cannot {action} conversations." });
         if (!TryGetJwtActor(out int actorUserId))
         {
             return Unauthorized(new { message = "A valid platform user identity is required." });
@@ -120,6 +130,8 @@ public class ConversationsController(IMessageService messageService) : Controlle
     [Authorize]
     public async Task<IActionResult> SendMessage(int conversationId, [FromBody] MessageSendDto? request)
     {
+        if (User.GetApiKeyId().HasValue)
+            return Unauthorized(new { message = "API-key principals cannot send messages." });
         if (!TryGetJwtActor(out int actorUserId))
         {
             return Unauthorized(new { message = "A valid platform user identity is required." });
@@ -145,6 +157,8 @@ public class ConversationsController(IMessageService messageService) : Controlle
         [FromQuery] string? before,
         [FromQuery] int limit = 50)
     {
+        if (User.GetApiKeyId().HasValue)
+            return Unauthorized(new { message = "API-key principals cannot view message history." });
         if (!TryGetJwtActor(out int actorUserId))
         {
             return Unauthorized(new { message = "A valid platform user identity is required." });
