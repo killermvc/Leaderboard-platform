@@ -147,6 +147,7 @@ app.UseAuthentication();
 app.UseMiddleware<ClerkUserMiddleware>();
 app.UseMiddleware<GameClientRateLimitingMiddleware>();
 app.UseMiddleware<ApiKeyAuthenticationMiddleware>();
+app.UseMiddleware<ForumWriteRateLimitingMiddleware>();
 app.UseAuthorization();
 
 

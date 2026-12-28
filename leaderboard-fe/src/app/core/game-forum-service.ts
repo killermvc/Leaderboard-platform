@@ -58,6 +58,12 @@ export class GameForumService {
       { params: { limit, offset } });
   }
 
+  getReplies(gameId: number, postId: number, limit = 20, offset = 0): Observable<GameForumReply[]> {
+    return this.http.get<GameForumReply[]>(
+      `${this.baseUrl}/${gameId}/forum/posts/${postId}/replies`,
+      { params: { limit, offset } });
+  }
+
   createPost(gameId: number, title: string | null, content: string): Observable<GameForumPost> {
     return this.http.post<GameForumPost>(
       `${this.baseUrl}/${gameId}/forum/posts`,

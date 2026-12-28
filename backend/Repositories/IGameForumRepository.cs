@@ -5,6 +5,7 @@ namespace Leaderboard.Repositories;
 public interface IGameForumRepository
 {
     Task<List<GameForumPost>> GetPostsAsync(int gameId, int limit, int offset);
+    Task<List<GameForumReply>> GetRepliesAsync(int postId, int limit, int offset);
     Task<GameForumPost?> GetPostAsync(int postId);
     Task<GameForumPost> CreatePostAsync(GameForumPost post);
     Task<GameForumReply> CreateReplyAsync(GameForumReply reply);

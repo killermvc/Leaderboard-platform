@@ -32,6 +32,25 @@ public class GameForumController(IGameForumService forumService) : ControllerBas
         }
     }
 
+    [HttpGet("posts/{postId:int}/replies")]
+    [AllowAnonymous]
+    public async Task<IActionResult> GetReplies(
+        int gameId,
+        int postId,
+        [FromQuery] int limit = 20,
+        [FromQuery] int offset = 0)
+    {
+        try
+        {
+            var replies = await _forumService.GetRepliesAsync(gameId, postId, limit, offset);
+            return Ok(replies);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
+    }
+
     [HttpPost("posts")]
     [Authorize]
     public async Task<IActionResult> CreatePost(

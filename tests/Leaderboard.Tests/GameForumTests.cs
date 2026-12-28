@@ -330,6 +330,32 @@ public class GameForumTests
     }
 
     [Fact]
+    public async Task ReplyFeedIsPagedAndStable()
+    {
+        var (context, service, user, game) = await CreateServiceAsync();
+        GameForumPostDto post = await service.CreatePostAsync(
+            user.Id,
+            game.Id,
+            new GameForumCreatePostDto { Content = "Paged replies" });
+
+        for (int i = 1; i <= 25; i++)
+        {
+            await service.CreateReplyAsync(
+                user.Id,
+                game.Id,
+                post.Id,
+                new GameForumCreateReplyDto { Content = $"Reply {i}" });
+        }
+
+        var firstPage = await service.GetRepliesAsync(game.Id, post.Id, 20, 0);
+        var secondPage = await service.GetRepliesAsync(game.Id, post.Id, 20, 20);
+
+        Assert.Equal(20, firstPage.Count);
+        Assert.Equal(5, secondPage.Count);
+        Assert.DoesNotContain(firstPage, item => secondPage.Any(other => other.Id == item.Id));
+    }
+
+    [Fact]
     public void EfMappingHasUniqueOpenForumReportKey()
     {
         var options = new DbContextOptionsBuilder<AppDbContext>()

@@ -13,13 +13,29 @@ public class GameForumRepository(AppDbContext context) : IGameForumRepository
         int pageOffset = Math.Max(offset, 0);
         return await _context.GameForumPosts
             .Include(post => post.AuthorUser)
-            .Include(post => post.Replies.Where(reply => reply.Status == GameForumReplyStatus.Active))
-                .ThenInclude(reply => reply.AuthorUser)
             .Where(post =>
                 post.GameId == gameId &&
                 post.Status == GameForumPostStatus.Active)
             .OrderByDescending(post => post.CreatedAt)
             .ThenByDescending(post => post.Id)
+            .Skip(pageOffset)
+            .Take(pageSize)
+            .AsNoTracking()
+            .ToListAsync();
+    }
+
+    public async Task<List<GameForumReply>> GetRepliesAsync(int postId, int limit, int offset)
+    {
+        int pageSize = Math.Clamp(limit, 1, 50);
+        int pageOffset = Math.Max(offset, 0);
+        return await _context.GameForumReplies
+            .Include(reply => reply.AuthorUser)
+            .Include(reply => reply.Post)
+            .Where(reply =>
+                reply.PostId == postId &&
+                reply.Status == GameForumReplyStatus.Active)
+            .OrderByDescending(reply => reply.CreatedAt)
+            .ThenByDescending(reply => reply.Id)
             .Skip(pageOffset)
             .Take(pageSize)
             .AsNoTracking()

@@ -80,6 +80,12 @@
               </div>
             }
 
+            @if (hasMoreReplies()[post.id]) {
+              <button type="button" [disabled]="loadingReplies()[post.id]" (click)="loadReplies(post.id)">
+                {{ loadingReplies()[post.id] ? 'Loading replies...' : 'Load older replies' }}
+              </button>
+            }
+
             @if (canModerate()) {
               <div class="moderation-actions">
                 <button type="button" (click)="hidePost(post.id)">Hide</button>
@@ -89,6 +95,11 @@
           </article>
         }
       </section>
+      @if (hasMorePosts()) {
+        <button type="button" [disabled]="loadingMorePosts()" (click)="loadMorePosts()">
+          {{ loadingMorePosts() ? 'Loading posts...' : 'Load more posts' }}
+        </button>
+      }
     }
 
     @if (canModerate()) {

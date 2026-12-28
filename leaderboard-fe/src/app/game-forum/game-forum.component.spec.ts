@@ -51,8 +51,9 @@ describe('GameForumComponent', () => {
     isAdmin = false;
     forumService = jasmine.createSpyObj<GameForumService>(
       'GameForumService',
-      ['getPosts', 'createPost', 'createReply', 'reportPost', 'getReportQueue', 'hidePost', 'removePost']);
+      ['getPosts', 'getReplies', 'createPost', 'createReply', 'reportPost', 'getReportQueue', 'hidePost', 'removePost']);
     forumService.getPosts.and.returnValue(of([post]));
+    forumService.getReplies.and.returnValue(of([]));
     forumService.createPost.and.returnValue(of(post));
     forumService.createReply.and.returnValue(of({
       id: 12,

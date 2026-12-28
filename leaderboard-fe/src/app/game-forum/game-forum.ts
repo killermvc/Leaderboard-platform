@@ -35,6 +35,13 @@ export class GameForumComponent implements OnInit {
   readonly canModerate = signal(false);
   readonly replyPostId = signal<number | null>(null);
   readonly reportPostId = signal<number | null>(null);
+  readonly loadingMorePosts = signal(false);
+  readonly hasMorePosts = signal(false);
+  readonly replyOffsets = signal<Record<number, number>>({});
+  readonly hasMoreReplies = signal<Record<number, boolean>>({});
+  readonly loadingReplies = signal<Record<number, boolean>>({});
+
+  private readonly pageSize = 20;
 
   readonly postForm = this.fb.group({
     title: ['', [Validators.maxLength(200)]],
@@ -79,14 +86,59 @@ export class GameForumComponent implements OnInit {
   loadPosts(): void {
     this.loading.set(true);
     this.error.set(null);
-    this.forumService.getPosts(this.gameId).subscribe({
+    this.forumService.getPosts(this.gameId, this.pageSize, 0).subscribe({
       next: posts => {
         this.posts.set(posts);
+        this.hasMorePosts.set(posts.length === this.pageSize);
         this.loading.set(false);
+        posts.forEach(post => this.loadReplies(post.id, true));
       },
       error: () => {
         this.error.set('Failed to load forum posts');
         this.loading.set(false);
+      }
+    });
+  }
+
+  loadMorePosts(): void {
+    if (this.loadingMorePosts() || !this.hasMorePosts()) return;
+    this.loadingMorePosts.set(true);
+    this.forumService.getPosts(this.gameId, this.pageSize, this.posts().length).subscribe({
+      next: posts => {
+        this.posts.update(items => [...items, ...posts]);
+        this.hasMorePosts.set(posts.length === this.pageSize);
+        this.loadingMorePosts.set(false);
+        posts.forEach(post => this.loadReplies(post.id, true));
+      },
+      error: () => {
+        this.error.set('Failed to load more forum posts');
+        this.loadingMorePosts.set(false);
+      }
+    });
+  }
+
+  loadReplies(postId: number, reset = false): void {
+    if (!reset && this.loadingReplies()[postId]) return;
+    const offset = reset ? 0 : (this.replyOffsets()[postId] ?? 0);
+    this.loadingReplies.update(items => ({ ...items, [postId]: true }));
+    this.forumService.getReplies(this.gameId, postId, this.pageSize, offset).subscribe({
+      next: replies => {
+        const chronologicalReplies = [...replies].reverse();
+        this.posts.update(items => items.map(post => post.id === postId
+          ? {
+              ...post,
+              replies: reset
+                ? chronologicalReplies
+                : [...chronologicalReplies.filter(reply =>
+                    !post.replies.some(existing => existing.id === reply.id)), ...post.replies]
+            }
+          : post));
+        this.replyOffsets.update(items => ({ ...items, [postId]: offset + replies.length }));
+        this.hasMoreReplies.update(items => ({ ...items, [postId]: replies.length === this.pageSize }));
+        this.loadingReplies.update(items => ({ ...items, [postId]: false }));
+      },
+      error: () => {
+        this.loadingReplies.update(items => ({ ...items, [postId]: false }));
       }
     });
   }

@@ -6,6 +6,7 @@ namespace Leaderboard.Services;
 public interface IGameForumService
 {
     Task<List<GameForumPostDto>> GetFeedAsync(int gameId, int limit, int offset);
+    Task<List<GameForumReplyDto>> GetRepliesAsync(int gameId, int postId, int limit, int offset);
     Task<GameForumPostDto?> GetPostAsync(int postId);
     Task<GameForumPostDto> CreatePostAsync(int actorUserId, int gameId, GameForumCreatePostDto request);
     Task<GameForumReplyDto> CreateReplyAsync(int actorUserId, int gameId, int postId, GameForumCreateReplyDto request);

@@ -35,6 +35,27 @@ public class GameForumService(
         return await MapPostAsync(post);
     }
 
+    public async Task<List<GameForumReplyDto>> GetRepliesAsync(
+        int gameId,
+        int postId,
+        int limit,
+        int offset)
+    {
+        if (await _gameRepository.GetGameByIdAsync(gameId) is null)
+            throw new KeyNotFoundException("The game was not found.");
+
+        GameForumPost? post = await _forumRepository.GetPostAsync(postId);
+        if (post is null || post.GameId != gameId || post.Status != GameForumPostStatus.Active)
+            throw new KeyNotFoundException("The forum post was not found.");
+
+        var replies = await _forumRepository.GetRepliesAsync(postId, limit, offset);
+        var mapped = new List<GameForumReplyDto>(replies.Count);
+        var usernames = await GetUsernamesAsync(replies.Select(item => item.AuthorUser));
+        foreach (GameForumReply reply in replies)
+            mapped.Add(await MapReplyAsync(reply, usernames));
+        return mapped;
+    }
+
     public async Task<GameForumPostDto> CreatePostAsync(
         int actorUserId,
         int gameId,
@@ -247,14 +268,19 @@ public class GameForumService(
     private async Task<List<GameForumPostDto>> MapPostsAsync(IReadOnlyCollection<GameForumPost> posts)
     {
         var mapped = new List<GameForumPostDto>(posts.Count);
+        var usernames = await GetUsernamesAsync(posts.Select(item => item.AuthorUser));
         foreach (GameForumPost post in posts)
-            mapped.Add(await MapPostAsync(post));
+            mapped.Add(await MapPostAsync(post, usernames));
         return mapped;
     }
 
-    private async Task<GameForumPostDto> MapPostAsync(GameForumPost post)
+    private async Task<GameForumPostDto> MapPostAsync(
+        GameForumPost post,
+        IReadOnlyDictionary<int, string?>? usernames = null)
     {
-        string? username = await GetUsernameAsync(post.AuthorUser);
+        string? username = usernames is not null
+            ? usernames.GetValueOrDefault(post.AuthorUserId)
+            : await GetUsernameAsync(post.AuthorUser);
         var dto = new GameForumPostDto
         {
             Id = post.Id,
@@ -272,14 +298,18 @@ public class GameForumService(
                      .OrderBy(item => item.CreatedAt)
                      .ThenBy(item => item.Id))
         {
-            dto.Replies.Add(await MapReplyAsync(reply));
+            dto.Replies.Add(await MapReplyAsync(reply, usernames));
         }
         return dto;
     }
 
-    private async Task<GameForumReplyDto> MapReplyAsync(GameForumReply reply)
+    private async Task<GameForumReplyDto> MapReplyAsync(
+        GameForumReply reply,
+        IReadOnlyDictionary<int, string?>? usernames = null)
     {
-        string? username = await GetUsernameAsync(reply.AuthorUser);
+        string? username = usernames is not null
+            ? usernames.GetValueOrDefault(reply.AuthorUserId)
+            : await GetUsernameAsync(reply.AuthorUser);
         return new GameForumReplyDto
         {
             Id = reply.Id,
@@ -291,6 +321,17 @@ public class GameForumService(
             UpdatedAt = reply.UpdatedAt,
             Status = reply.Status
         };
+    }
+
+    private async Task<Dictionary<int, string?>> GetUsernamesAsync(
+        IEnumerable<User> authors)
+    {
+        var usernames = new Dictionary<int, string?>();
+        foreach (User author in authors.DistinctBy(item => item.Id))
+        {
+            usernames[author.Id] = await GetUsernameAsync(author);
+        }
+        return usernames;
     }
 
     private async Task<string?> GetUsernameAsync(User author)

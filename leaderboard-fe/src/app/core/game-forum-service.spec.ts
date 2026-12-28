@@ -26,6 +26,13 @@ describe('GameForumService', () => {
     req.flush([]);
   });
 
+  it('loads bounded replies for a post', () => {
+    service.getReplies(3, 1, 20, 20).subscribe();
+    const req = http.expectOne(`${baseUrl}/posts/1/replies?limit=20&offset=20`);
+    expect(req.request.method).toBe('GET');
+    req.flush([]);
+  });
+
   it('creates posts and flat replies', () => {
     service.createPost(3, 'Title', 'Body').subscribe();
     const post = http.expectOne(`${baseUrl}/posts`);
