@@ -113,7 +113,10 @@ public class GameForumService(
         {
             await _forumRepository.CreateReportAsync(report);
         }
-        catch (DbUpdateException)
+        catch (DbUpdateException exception) when (
+            DbUpdateExceptionHelper.IsUniqueConstraintCollision(
+                exception,
+                "IX_GameForumReports_OpenTargetKey"))
         {
             throw new InvalidOperationException("An open report for this post already exists.");
         }

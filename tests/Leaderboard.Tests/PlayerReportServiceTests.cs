@@ -84,7 +84,11 @@ public class PlayerReportServiceTests
             .ReturnsAsync((PlayerReport?)null);
         repository
             .Setup(item => item.CreateAsync(It.IsAny<PlayerReport>()))
-            .ThrowsAsync(new DbUpdateException("duplicate key"));
+            .ThrowsAsync(new DbUpdateException(
+                "Unique constraint violation",
+                new ProviderUniqueCollisionException(
+                    "Duplicate entry for IX_PlayerReports_OpenTargetKey",
+                    1062)));
 
         var service = CreateService(context, repository.Object);
 
@@ -96,6 +100,35 @@ public class PlayerReportServiceTests
             }));
 
         Assert.Contains("already", exception.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task UnrelatedDatabaseFailure_RemainsVisibleAsServerError()
+    {
+        await using AppDbContext context = CreateContext();
+        await SeedUserAsync(context, 9);
+
+        var repository = new Mock<IPlayerReportRepository>();
+        repository
+            .Setup(item => item.GetOpenPairAsync(8, 9))
+            .ReturnsAsync((PlayerReport?)null);
+        var databaseError = new DbUpdateException(
+            "Foreign key constraint failed",
+            new ProviderConstraintException("Foreign key violation", 1452));
+        repository
+            .Setup(item => item.CreateAsync(It.IsAny<PlayerReport>()))
+            .ThrowsAsync(databaseError);
+
+        var service = CreateService(context, repository.Object);
+
+        DbUpdateException exception = await Assert.ThrowsAsync<DbUpdateException>(
+            () => service.SubmitAsync(8, 9, new PlayerReportSubmitDto
+            {
+                TargetUserId = 9,
+                Reason = PlayerReportReason.Harassment
+            }));
+
+        Assert.Same(databaseError, exception);
     }
 
     [Fact]
@@ -254,4 +287,26 @@ public class PlayerReportServiceTests
         await Assert.ThrowsAsync<InvalidOperationException>(
             () => service.WithdrawAsync(8, receipt.Id));
     }
+}
+
+public sealed class ProviderUniqueCollisionException : Exception
+{
+    public ProviderUniqueCollisionException(string message, int number)
+        : base(message)
+    {
+        Number = number;
+    }
+
+    public int Number { get; }
+}
+
+public sealed class ProviderConstraintException : Exception
+{
+    public ProviderConstraintException(string message, int number)
+        : base(message)
+    {
+        Number = number;
+    }
+
+    public int Number { get; }
 }

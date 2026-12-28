@@ -70,6 +70,13 @@ public class GameForumRepository(AppDbContext context) : IGameForumRepository
         int actorUserId,
         string? reason)
     {
+        await using Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction? transaction =
+            _context.Database.IsRelational()
+                ? await _context.Database.BeginTransactionAsync()
+                : null;
+        if (_context.Database.IsRelational())
+            await LockPostRowAsync(post.Id);
+
         post.Status = status;
         post.UpdatedAt = DateTime.UtcNow;
         post.ModeratedByUserId = actorUserId;
@@ -88,6 +95,8 @@ public class GameForumRepository(AppDbContext context) : IGameForumRepository
             CloseReport(report, resolution, actorUserId, post.ModerationReason, now);
 
         await _context.SaveChangesAsync();
+        if (transaction is not null)
+            await transaction.CommitAsync();
         return post;
     }
 
@@ -100,8 +109,24 @@ public class GameForumRepository(AppDbContext context) : IGameForumRepository
 
     public async Task<GameForumReport> CreateReportAsync(GameForumReport report)
     {
+        await using Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction? transaction =
+            _context.Database.IsRelational()
+                ? await _context.Database.BeginTransactionAsync()
+                : null;
+        if (_context.Database.IsRelational())
+            await LockPostRowAsync(report.PostId);
+
+        GameForumPost? post = await _context.GameForumPosts
+            .FirstOrDefaultAsync(item => item.Id == report.PostId);
+        if (post is null ||
+            post.GameId != report.GameId ||
+            post.Status != GameForumPostStatus.Active)
+            throw new KeyNotFoundException("The forum post was not found.");
+
         _context.GameForumReports.Add(report);
         await _context.SaveChangesAsync();
+        if (transaction is not null)
+            await transaction.CommitAsync();
         return report;
     }
 
@@ -156,6 +181,16 @@ public class GameForumRepository(AppDbContext context) : IGameForumRepository
         int actorUserId,
         string? note)
     {
+        await using Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction? transaction =
+            _context.Database.IsRelational()
+                ? await _context.Database.BeginTransactionAsync()
+                : null;
+        if (_context.Database.IsRelational())
+        {
+            await LockPostRowAsync(report.PostId);
+            await LockReportRowAsync(report.Id);
+        }
+
         DateTime now = DateTime.UtcNow;
         CloseReport(report, resolution, actorUserId, note, now);
 
@@ -184,7 +219,21 @@ public class GameForumRepository(AppDbContext context) : IGameForumRepository
         }
 
         await _context.SaveChangesAsync();
+        if (transaction is not null)
+            await transaction.CommitAsync();
         return report;
+    }
+
+    private async Task LockPostRowAsync(int postId)
+    {
+        await _context.Database.ExecuteSqlAsync(
+            $"SELECT Id FROM GameForumPosts WHERE Id={postId} FOR UPDATE");
+    }
+
+    private async Task LockReportRowAsync(int reportId)
+    {
+        await _context.Database.ExecuteSqlAsync(
+            $"SELECT Id FROM GameForumReports WHERE Id={reportId} FOR UPDATE");
     }
 
     public Task<List<GameForumReport>> GetOpenReportsForPostAsync(int postId)

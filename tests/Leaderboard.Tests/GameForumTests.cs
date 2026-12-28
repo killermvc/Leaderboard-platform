@@ -114,6 +114,89 @@ public class GameForumTests
     }
 
     [Fact]
+    public async Task ReportPost_ProviderUniqueCollisionMapsToConflict()
+    {
+        var (context, service, user, game) = await CreateServiceAsync();
+        GameForumPostDto post = await service.CreatePostAsync(
+            user.Id,
+            game.Id,
+            new GameForumCreatePostDto { Content = "Report me" });
+
+        var repository = new Mock<IGameForumRepository>();
+        repository
+            .Setup(item => item.GetPostAsync(post.Id))
+            .ReturnsAsync(await context.GameForumPosts.FindAsync(post.Id));
+        repository
+            .Setup(item => item.GetOpenReportAsync(user.Id, post.Id))
+            .ReturnsAsync((GameForumReport?)null);
+        repository
+            .Setup(item => item.CreateReportAsync(It.IsAny<GameForumReport>()))
+            .ThrowsAsync(new DbUpdateException(
+                "Unique constraint violation",
+                new ProviderUniqueCollisionException(
+                    "Duplicate entry for IX_GameForumReports_OpenTargetKey",
+                    1062)));
+
+        var directory = new Mock<IClerkDirectoryService>();
+        var collisionService = new GameForumService(
+            repository.Object,
+            new UserRepository(context),
+            new GameRepository(context),
+            new GameModeratorRepository(context),
+            directory.Object);
+
+        InvalidOperationException exception = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => collisionService.ReportPostAsync(
+                user.Id,
+                game.Id,
+                post.Id,
+                new GameForumSubmitReportDto { Reason = GameForumReportReason.Spam }));
+
+        Assert.Contains("already", exception.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task ReportPost_UnrelatedDatabaseFailureRemainsVisible()
+    {
+        var (context, service, user, game) = await CreateServiceAsync();
+        GameForumPostDto post = await service.CreatePostAsync(
+            user.Id,
+            game.Id,
+            new GameForumCreatePostDto { Content = "Report me" });
+
+        var repository = new Mock<IGameForumRepository>();
+        repository
+            .Setup(item => item.GetPostAsync(post.Id))
+            .ReturnsAsync(await context.GameForumPosts.FindAsync(post.Id));
+        repository
+            .Setup(item => item.GetOpenReportAsync(user.Id, post.Id))
+            .ReturnsAsync((GameForumReport?)null);
+        var databaseError = new DbUpdateException(
+            "Foreign key constraint failed",
+            new ProviderConstraintException("Foreign key violation", 1452));
+        repository
+            .Setup(item => item.CreateReportAsync(It.IsAny<GameForumReport>()))
+            .ThrowsAsync(databaseError);
+
+        var directory = new Mock<IClerkDirectoryService>();
+        var collisionService = new GameForumService(
+            repository.Object,
+            new UserRepository(context),
+            new GameRepository(context),
+            new GameModeratorRepository(context),
+            directory.Object);
+
+        DbUpdateException exception = await Assert.ThrowsAsync<DbUpdateException>(
+            () => collisionService.ReportPostAsync(
+                user.Id,
+                game.Id,
+                post.Id,
+                new GameForumSubmitReportDto { Reason = GameForumReportReason.Spam }));
+
+        Assert.Same(databaseError, exception);
+    }
+
+    [Fact]
     public async Task CrossGameReplyAndReportRoutesAreRejected()
     {
         var (context, service, user, game) = await CreateServiceAsync();
@@ -216,6 +299,34 @@ public class GameForumTests
         Assert.Equal(GameForumReportStatus.Closed, linkedReport.Status);
         Assert.Equal(GameForumReportResolution.RemovePost, linkedReport.Resolution);
         Assert.Equal(user.Id, linkedReport.ReviewedByUserId);
+    }
+
+    [Fact]
+    public async Task ReportCreationAfterPostModerationCannotRemainOpen()
+    {
+        var (context, service, user, game) = await CreateServiceAsync();
+        GameForumPostDto post = await service.CreatePostAsync(
+            user.Id,
+            game.Id,
+            new GameForumCreatePostDto { Content = "Moderated before report" });
+
+        await service.RemovePostAsync(
+            user.Id,
+            game.Id,
+            post.Id,
+            true,
+            "Removed");
+
+        var repository = new GameForumRepository(context);
+        await Assert.ThrowsAsync<KeyNotFoundException>(
+            () => repository.CreateReportAsync(new GameForumReport
+            {
+                ReporterUserId = user.Id,
+                GameId = game.Id,
+                PostId = post.Id,
+                Reason = GameForumReportReason.Other,
+                OpenTargetKey = $"{user.Id}:{post.Id}"
+            }));
     }
 
     [Fact]

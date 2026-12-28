@@ -47,7 +47,10 @@ public class PlayerReportService(
         {
             await _reportRepository.CreateAsync(report);
         }
-        catch (DbUpdateException)
+        catch (DbUpdateException exception) when (
+            DbUpdateExceptionHelper.IsUniqueConstraintCollision(
+                exception,
+                "IX_PlayerReports_OpenTargetKey"))
         {
             // A concurrent submission for the same reporter/target won the unique-index race
             // between the pre-check above and this insert. Surface it through the existing
