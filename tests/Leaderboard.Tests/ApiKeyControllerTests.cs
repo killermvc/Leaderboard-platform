@@ -14,6 +14,8 @@ namespace Leaderboard.Tests;
 
 public class ApiKeyControllerTests
 {
+	private const int SelectedLeaderboardId = 70;
+
 	[Fact]
 	public async Task GenerateKey_WithMissingName_ReturnsBadRequest()
 	{
@@ -33,9 +35,21 @@ public class ApiKeyControllerTests
 		gameRepository.Setup(item => item.GetGameByIdAsync(7)).ReturnsAsync((Game?)null);
 		var controller = CreateController(gameRepository.Object, Mock.Of<IApiKeyRepository>(), Mock.Of<IApiKeyService>(), Mock.Of<IApiKeyAuthorizationService>(), "8");
 
-		var result = await controller.GenerateKey(new CreateApiKeyRequest { Name = "Production", GameId = 7 });
+		var result = await controller.GenerateKey(new CreateApiKeyRequest { Name = "Production", GameId = 7, LeaderboardIds = [SelectedLeaderboardId] });
 
 		Assert.IsType<NotFoundObjectResult>(result);
+	}
+
+	[Fact]
+	public async Task GenerateKey_WithoutSelectedLeaderboards_ReturnsBadRequest()
+	{
+		var gameRepository = new Mock<IGameRepository>();
+		var controller = CreateController(gameRepository.Object, Mock.Of<IApiKeyRepository>(), Mock.Of<IApiKeyService>(), Mock.Of<IApiKeyAuthorizationService>(), "8");
+
+		var result = await controller.GenerateKey(new CreateApiKeyRequest { Name = "Production", GameId = 7 });
+
+		Assert.IsType<BadRequestObjectResult>(result);
+		gameRepository.Verify(item => item.GetGameByIdAsync(It.IsAny<int>()), Times.Never);
 	}
 
 	[Fact]
@@ -48,7 +62,7 @@ public class ApiKeyControllerTests
 		authorization.Setup(item => item.CanManageKeysAsync(It.IsAny<ClaimsPrincipal>(), 7)).ReturnsAsync(false);
 		var controller = CreateController(gameRepository.Object, Mock.Of<IApiKeyRepository>(), Mock.Of<IApiKeyService>(), authorization.Object, "8");
 
-		var result = await controller.GenerateKey(new CreateApiKeyRequest { Name = "Production", GameId = 7 });
+		var result = await controller.GenerateKey(new CreateApiKeyRequest { Name = "Production", GameId = 7, LeaderboardIds = [SelectedLeaderboardId] });
 
 		Assert.IsType<ForbidResult>(result);
 	}
@@ -69,13 +83,40 @@ public class ApiKeyControllerTests
 			.Returns(Task.CompletedTask);
 		var controller = CreateController(gameRepository.Object, keyRepository.Object, keyService.Object, authorization.Object, "8");
 
-		var result = await controller.GenerateKey(new CreateApiKeyRequest { Name = "Production", GameId = 7, Permissions = ApiKeyPermissions.SubmitScores });
+		var result = await controller.GenerateKey(new CreateApiKeyRequest
+		{
+			Name = "Production",
+			GameId = 7,
+			Permissions = ApiKeyPermissions.SubmitScores,
+			LeaderboardIds = [SelectedLeaderboardId]
+		});
 
 		var created = Assert.IsType<CreatedAtActionResult>(result);
 		var response = Assert.IsType<CreatedApiKeyDto>(created.Value);
 		Assert.Equal("plain-key", response.ApiKey);
+		Assert.Equal([SelectedLeaderboardId], response.LeaderboardIds);
 		Assert.Equal(20, response.Id);
 		keyRepository.Verify(item => item.AddAsync(It.Is<ApiKey>(key => key.KeyHash == "hashed-key" && key.UserId == 8)), Times.Once);
+	}
+
+	[Fact]
+	public async Task GenerateKey_WithLeaderboardFromAnotherGame_ReturnsBadRequest()
+	{
+		var gameRepository = new Mock<IGameRepository>();
+		var authorization = new Mock<IApiKeyAuthorizationService>();
+		gameRepository.Setup(item => item.GetGameByIdAsync(7))
+			.ReturnsAsync(new Game { Id = 7, Name = "Arcade", Description = "Classic game" });
+		authorization.Setup(item => item.CanManageKeysAsync(It.IsAny<ClaimsPrincipal>(), 7)).ReturnsAsync(true);
+		var controller = CreateController(gameRepository.Object, Mock.Of<IApiKeyRepository>(), Mock.Of<IApiKeyService>(), authorization.Object, "8");
+
+		var result = await controller.GenerateKey(new CreateApiKeyRequest
+		{
+			Name = "Production",
+			GameId = 7,
+			LeaderboardIds = [SelectedLeaderboardId + 1]
+		});
+
+		Assert.IsType<BadRequestObjectResult>(result);
 	}
 
 	[Fact]
@@ -106,6 +147,7 @@ public class ApiKeyControllerTests
 			Name = "Production",
 			GameId = 7,
 			Permissions = ApiKeyPermissions.SubmitScores | ApiKeyPermissions.ReadLeaderboard,
+			LeaderboardIds = [SelectedLeaderboardId],
 			ExpiresAt = expiresAt
 		});
 
@@ -116,6 +158,7 @@ public class ApiKeyControllerTests
 		Assert.NotNull(persistedKey);
 		Assert.Equal("hashed-key", persistedKey!.KeyHash);
 		Assert.Equal(ApiKeyPermissions.SubmitScores | ApiKeyPermissions.ReadLeaderboard, persistedKey.Permissions);
+		Assert.Equal([SelectedLeaderboardId], persistedKey.Leaderboards.Select(board => board.Id));
 		Assert.Equal(expiresAt, persistedKey.ExpiresAt);
 		Assert.DoesNotContain("KeyHash", response.GetType().GetProperties().Select(property => property.Name));
 	}
@@ -242,6 +285,10 @@ public class ApiKeyControllerTests
 			GameId = 7,
 			UserId = 8,
 			Permissions = ApiKeyPermissions.SubmitScores,
+			Leaderboards =
+			[
+				new Leaderboard.Models.Leaderboard { Id = SelectedLeaderboardId, GameId = 7, Name = "Main" }
+			],
 			ExpiresAt = expiresAt,
 			CreatedAt = DateTime.UtcNow.AddDays(-1)
 		};
@@ -269,6 +316,7 @@ public class ApiKeyControllerTests
 		Assert.NotNull(replacementKey);
 		Assert.Equal("replacement-hash", replacementKey!.KeyHash);
 		Assert.Equal(existingKey.Permissions, replacementKey.Permissions);
+		Assert.Equal([SelectedLeaderboardId], replacementKey.Leaderboards.Select(board => board.Id));
 		Assert.Equal(existingKey.ExpiresAt, replacementKey.ExpiresAt);
 		Assert.Equal("Production", replacementKey.Name);
 		keyRepository.Verify(item => item.RegenerateAsync(existingKey, replacementKey), Times.Once);
@@ -281,7 +329,17 @@ public class ApiKeyControllerTests
 		IApiKeyAuthorizationService authorization,
 		string userId)
 	{
-		var controller = new ApiKeyController(keyRepository, keyService, gameRepository, authorization);
+		var leaderboardRepository = new Mock<ILeaderboardRepository>();
+		leaderboardRepository.Setup(item => item.GetByGameIdAsync(7, It.IsAny<CancellationToken>()))
+			.ReturnsAsync([
+				new Leaderboard.Models.Leaderboard
+				{
+					Id = SelectedLeaderboardId,
+					GameId = 7,
+					Name = "Main"
+				}
+			]);
+		var controller = new ApiKeyController(keyRepository, keyService, gameRepository, authorization, leaderboardRepository.Object);
 		controller.ControllerContext = new ControllerContext
 		{
 			HttpContext = new DefaultHttpContext

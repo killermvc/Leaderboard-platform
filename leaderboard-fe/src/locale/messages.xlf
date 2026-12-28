@@ -163,81 +163,109 @@
           <context context-type="linenumber">79,83</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="apiKeys.leaderboards" datatype="html">
+        <source>Leaderboards</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/api-keys/api-keys.html</context>
+          <context context-type="linenumber">84,85</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="apiKeys.loadingLeaderboards" datatype="html">
+        <source>Loading leaderboards...</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/api-keys/api-keys.html</context>
+          <context context-type="linenumber">86,87</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="apiKeys.noLeaderboards" datatype="html">
+        <source>This game has no leaderboards yet.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/api-keys/api-keys.html</context>
+          <context context-type="linenumber">88,90</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="apiKeys.expiresAt" datatype="html">
         <source>Expires At <x id="START_TAG_SPAN" ctype="x-span" equiv-text="&lt;span class=&quot;optional&quot;&gt;"/>(optional)<x id="CLOSE_TAG_SPAN" ctype="x-span" equiv-text="&lt;/span&gt;"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/api-keys/api-keys.html</context>
-          <context context-type="linenumber">84,85</context>
+          <context context-type="linenumber">104,105</context>
         </context-group>
       </trans-unit>
       <trans-unit id="apiKeys.generating" datatype="html">
         <source>Generating...</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/api-keys/api-keys.html</context>
-          <context context-type="linenumber">99,101</context>
+          <context context-type="linenumber">119,121</context>
         </context-group>
       </trans-unit>
       <trans-unit id="apiKeys.generateKey" datatype="html">
         <source>Generate Key</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/api-keys/api-keys.html</context>
-          <context context-type="linenumber">101,104</context>
+          <context context-type="linenumber">121,124</context>
         </context-group>
       </trans-unit>
       <trans-unit id="apiKeys.keys" datatype="html">
         <source>Keys</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/api-keys/api-keys.html</context>
-          <context context-type="linenumber">109,111</context>
+          <context context-type="linenumber">129,131</context>
         </context-group>
       </trans-unit>
       <trans-unit id="apiKeys.loadingKeys" datatype="html">
         <source>Loading keys...</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/api-keys/api-keys.html</context>
-          <context context-type="linenumber">112,113</context>
+          <context context-type="linenumber">132,133</context>
         </context-group>
       </trans-unit>
       <trans-unit id="apiKeys.noKeys" datatype="html">
         <source>No api keys for this game yet.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/api-keys/api-keys.html</context>
-          <context context-type="linenumber">115,116</context>
+          <context context-type="linenumber">135,136</context>
         </context-group>
       </trans-unit>
       <trans-unit id="apiKeys.generateHint" datatype="html">
         <source>Generate a key above to get started.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/api-keys/api-keys.html</context>
-          <context context-type="linenumber">116,119</context>
+          <context context-type="linenumber">136,139</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="apiKeys.keyLeaderboards" datatype="html">
+        <source>Leaderboards</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/api-keys/api-keys.html</context>
+          <context context-type="linenumber">151</context>
         </context-group>
       </trans-unit>
       <trans-unit id="apiKeys.regenerating" datatype="html">
         <source>Regenerating...</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/api-keys/api-keys.html</context>
-          <context context-type="linenumber">149,151</context>
+          <context context-type="linenumber">172,174</context>
         </context-group>
       </trans-unit>
       <trans-unit id="apiKeys.regenerate" datatype="html">
         <source>Regenerate</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/api-keys/api-keys.html</context>
-          <context context-type="linenumber">151,153</context>
+          <context context-type="linenumber">174,176</context>
         </context-group>
       </trans-unit>
       <trans-unit id="apiKeys.revoking" datatype="html">
         <source>Revoking...</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/api-keys/api-keys.html</context>
-          <context context-type="linenumber">162,164</context>
+          <context context-type="linenumber">185,187</context>
         </context-group>
       </trans-unit>
       <trans-unit id="apiKeys.revoke" datatype="html">
         <source>Revoke</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/api-keys/api-keys.html</context>
-          <context context-type="linenumber">164,166</context>
+          <context context-type="linenumber">187,189</context>
         </context-group>
       </trans-unit>
       <trans-unit id="auth.account.eyebrow" datatype="html">

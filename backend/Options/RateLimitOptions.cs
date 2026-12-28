@@ -9,6 +9,14 @@ public sealed class RateLimitOptions
 	/// Options for rate limiting score submissions.
 	/// </summary>
 	public ScoreSubmissionRateLimitOptions ScoreSubmission { get; set; } = new();
+	public ForumWriteRateLimitOptions ForumWrite { get; set; } = new();
+}
+
+public sealed class ForumWriteRateLimitOptions
+{
+	public int Capacity { get; set; } = 20;
+	public double RefillPerSecond { get; set; } = 0.2;
+	public int StateTtlSeconds { get; set; } = 300;
 }
 
 /// <summary>

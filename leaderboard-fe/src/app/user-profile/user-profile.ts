@@ -1,15 +1,18 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { ActivatedRoute, Router } from '@angular/router';
 import { UserService, UserProfile, GameRanking, UserScore } from '../core/user-service';
 import { AuthService } from '../core/auth-service';
 import { ClerkService } from 'ngx-clerk';
 import { TranslationService } from '../core/translation.service';
+import { FriendshipService } from '../core/friendship-service';
+import { MessageService } from '../core/message-service';
 
 @Component({
   selector: 'app-user-profile',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, RouterLink],
   templateUrl: './user-profile.html',
   styleUrl: './user-profile.scss',
 })
@@ -18,8 +21,15 @@ export class UserProfileComponent implements OnInit {
   private route = inject(ActivatedRoute);
   public router = inject(Router);
   private clerk = inject(ClerkService);
-  private auth = inject(AuthService);
+  public auth = inject(AuthService);
   private translationService = inject(TranslationService);
+  private friendshipService = inject(FriendshipService);
+  private messageService = inject(MessageService);
+  friendRequestSent = signal(false);
+  messageRequestSent = signal(false);
+  messageRequestError = signal<string | null>(null);
+  blocked = signal(false);
+  blockedByOther = signal(false);
 
   userProfile = signal<UserProfile | null>(null);
   loading = signal<boolean>(true);
@@ -70,6 +80,52 @@ export class UserProfileComponent implements OnInit {
 
   viewLeaderboard(gameId: number, leaderboardId: number) {
     this.router.navigate(['/games', gameId], { queryParams: { leaderboardId } });
+  }
+
+  openReportForm(gameId?: number): void {
+    const profile = this.userProfile();
+    if (profile === null || this.auth.currentUserIdSig() === profile.id) {
+      return;
+    }
+    const queryParams = gameId !== undefined && gameId > 0 ? { gameId } : {};
+    this.router.navigate(['/reports/player', profile.id], { queryParams });
+  }
+
+  sendFriendRequest(): void {
+    const profile = this.userProfile();
+    if (profile === null || this.friendRequestSent()) return;
+    this.friendshipService.createRequest(profile.id).subscribe({
+      next: () => this.friendRequestSent.set(true),
+      error: (error) => console.error('Failed to send friend request', error)
+    });
+  }
+
+  sendMessageRequest(): void {
+    const profile = this.userProfile();
+    if (profile === null ||
+        this.messageRequestSent() ||
+        this.blocked() ||
+        this.blockedByOther()) {
+      return;
+    }
+    this.messageRequestError.set(null);
+    this.messageService.createRequest(profile.id, 'Hi, I would like to start a conversation.').subscribe({
+      next: () => this.messageRequestSent.set(true),
+      error: (error: { error?: { message?: string } }) =>
+        this.messageRequestError.set(error.error?.message ?? 'Unable to send message request.')
+    });
+  }
+
+  toggleBlock(): void {
+    const profile = this.userProfile();
+    if (profile === null) return;
+    const operation = this.blocked()
+      ? this.friendshipService.unblockPlayer(profile.id)
+      : this.friendshipService.blockPlayer(profile.id);
+    operation.subscribe({
+      next: () => this.blocked.update(value => !value),
+      error: (error) => console.error('Failed to update block state', error)
+    });
   }
 
   getTimeAgo(dateString: string): string {

@@ -1,0 +1,58 @@
+<div class="friends-container">
+  <header class="friends-header">
+    <h1>Friends</h1>
+    <nav class="view-tabs" aria-label="Friendship views">
+      <button type="button" [class.active]="view() === 'incoming'" (click)="setView('incoming')">Incoming</button>
+      <button type="button" [class.active]="view() === 'sent'" (click)="setView('sent')">Sent</button>
+      <button type="button" [class.active]="view() === 'friends'" (click)="setView('friends')">Friends</button>
+    </nav>
+  </header>
+
+  @if (loading()) {
+    <div class="loading" role="status">Loading...</div>
+  } @else if (error()) {
+    <div class="error" role="alert">{{ error() }}</div>
+  } @else if (isEmpty()) {
+    <section class="empty-state">
+      @if (view() === 'incoming') {
+        <p>No incoming friend requests.</p>
+      } @else if (view() === 'sent') {
+        <p>No sent friend requests.</p>
+      } @else {
+        <p>No friends yet.</p>
+      }
+      <a routerLink="/search">Find players</a>
+    </section>
+  } @else {
+    <ul class="card-list">
+      @for (item of items(); track item.id) {
+        <li class="card">
+          <a class="card-link" [routerLink]="['/user', item.userId]">
+            @if (item.profileImageUrl) {
+              <img [src]="item.profileImageUrl" alt="" class="avatar" />
+            } @else {
+              <span class="avatar placeholder">👤</span>
+            }
+            <span class="username">{{ item.username }}</span>
+          </a>
+          @if (view() === 'friends') {
+            <button type="button" class="remove-btn" (click)="requestRemoval(item)">Remove friend</button>
+          }
+        </li>
+      }
+    </ul>
+  }
+
+  @if (pendingRemoval()) {
+    <div class="confirm-overlay" role="dialog" aria-modal="true" aria-labelledby="remove-title">
+      <div class="confirm-dialog">
+        <h2 id="remove-title">Remove friend?</h2>
+        <p>Are you sure you want to remove {{ pendingRemoval()!.username }}?</p>
+        <div class="confirm-actions">
+          <button type="button" (click)="cancelRemoval()">Cancel</button>
+          <button type="button" [disabled]="removing()" (click)="confirmRemoval()">Remove</button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

@@ -78,6 +78,11 @@ export const routes: Routes = [
     canActivate: [requireAuth]
   },
   {
+    path: 'games/:id/forum',
+    loadComponent: () => import('./game-forum/game-forum')
+      .then(module => module.GameForumComponent)
+  },
+  {
     path: 'games/:id/api-keys',
     component: ApiKeysComponent,
     canActivate: [requireAuth]
@@ -93,11 +98,45 @@ export const routes: Routes = [
   },
   {
     path: 'search',
-    component: SearchResults
+    component: SearchResults,
+    canActivate: [requireAuth]
+  },
+  {
+    path: 'friends',
+    loadComponent: () => import('./friends/friends').then(module => module.FriendsComponent),
+    canActivate: [requireAuth]
+  },
+  {
+    path: 'messages',
+    loadComponent: () => import('./messages/messages').then(module => module.MessagesComponent),
+    canActivate: [requireAuth]
+  },
+  {
+    path: 'messages/:id',
+    loadComponent: () => import('./messages/messages').then(module => module.MessagesComponent),
+    canActivate: [requireAuth]
   },
   {
     path: 'user/:id',
     component: UserProfileComponent
+  },
+  {
+    path: 'reports/player/:id',
+    loadComponent: () => import('./reports/player-report-form/player-report-form')
+      .then(module => module.PlayerReportFormComponent),
+    canActivate: [requireAuth]
+  },
+  {
+    path: 'reports/mine',
+    loadComponent: () => import('./reports/my-reports/my-reports')
+      .then(module => module.MyReportsComponent),
+    canActivate: [requireAuth]
+  },
+  {
+    path: 'admin/reports',
+    loadComponent: () => import('./reports/admin-report-queue/admin-report-queue')
+      .then(module => module.AdminReportQueueComponent),
+    canActivate: [requireAuth]
   },
   {
     path: '',

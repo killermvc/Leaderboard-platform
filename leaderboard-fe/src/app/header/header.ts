@@ -67,6 +67,18 @@ export class Header {
   routeToMySubmissions() {
     this.router.navigate(['/my-submissions'])
   }
+  routeToMessages() {
+    this.router.navigate(['/messages'])
+  }
+  routeToFriends() {
+    this.router.navigate(['/friends'])
+  }
+  routeToMyReports() {
+    this.router.navigate(['/reports/mine'])
+  }
+  routeToAdminReports() {
+    this.router.navigate(['/admin/reports'])
+  }
   routeToModeration() {
     this.router.navigate(['/moderation/pending'])
   }

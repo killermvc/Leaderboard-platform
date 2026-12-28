@@ -278,6 +278,13 @@ export class GameDetail implements OnInit {
     }
   }
 
+  goToForum() {
+    const gameId = this.game()?.id;
+    if (gameId) {
+      this.router.navigate(['/games', gameId, 'forum']);
+    }
+  }
+
   viewScorePost(userId: number | null) {
     // A score sent by a game client belongs to a player name, there is no score post to open
     if (userId === null) return;

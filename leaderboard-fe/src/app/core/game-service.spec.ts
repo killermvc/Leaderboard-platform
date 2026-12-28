@@ -38,6 +38,7 @@ describe('GameService', () => {
       Name: 'Test Game',
       Description: '',
       ImageUrl: '',
+      OwnerId: null,
       IsSubmitAllowed: true,
     });
     req.flush(mockGame);

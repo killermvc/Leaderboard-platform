@@ -162,6 +162,8 @@ public sealed class ApiKeyAuthenticationMiddleware(RequestDelegate next, ILogger
 			new(ApiKeyClaims.GameId, apiKey.GameId.ToString(CultureInfo.InvariantCulture)),
 			new(ApiKeyClaims.Permissions, ((int)apiKey.Permissions).ToString(CultureInfo.InvariantCulture))
 		};
+		claims.AddRange(apiKey.Leaderboards.Select(leaderboard =>
+			new Claim(ApiKeyClaims.LeaderboardId, leaderboard.Id.ToString(CultureInfo.InvariantCulture))));
 
 		return new ClaimsPrincipal(new ClaimsIdentity(claims, ApiKeyClaims.AuthenticationType, ClaimTypes.Name, ClaimTypes.Role));
 	}

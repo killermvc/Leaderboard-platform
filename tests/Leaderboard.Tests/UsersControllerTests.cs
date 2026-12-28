@@ -8,6 +8,7 @@ using Leaderboard.Repositories;
 using Leaderboard.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 using Moq;
 using Xunit;
 
@@ -117,5 +118,40 @@ public class UsersControllerTests
         var method = typeof(UsersController).GetMethod(nameof(UsersController.Search));
         var hasAuthorize = method!.GetCustomAttributes(typeof(Microsoft.AspNetCore.Authorization.AuthorizeAttribute), inherit: true).Length > 0;
         Assert.True(hasAuthorize);
+    }
+
+    [Fact]
+    public async Task Search_RejectsApiKeyPrincipal()
+    {
+        var clerkDirectoryMock = new Mock<IClerkDirectoryService>(MockBehavior.Strict);
+        var userRepositoryMock = new Mock<IUserRepository>(MockBehavior.Strict);
+        var scoreRepositoryMock = new Mock<IScoreRepository>(MockBehavior.Strict);
+
+        var controller = new UsersController(
+            clerkDirectoryMock.Object,
+            userRepositoryMock.Object,
+            scoreRepositoryMock.Object)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext
+                {
+                    User = new ClaimsPrincipal(new ClaimsIdentity(
+                        new[]
+                        {
+                            new Claim("apikey:id", "42"),
+                            new Claim(ClaimTypes.Name, "game-owner")
+                        },
+                        "ApiKey"))
+                }
+            }
+        };
+
+        var result = await controller.Search("alice", 20, default);
+
+        Assert.IsType<UnauthorizedObjectResult>(result);
+        clerkDirectoryMock.VerifyNoOtherCalls();
+        userRepositoryMock.VerifyNoOtherCalls();
+        scoreRepositoryMock.VerifyNoOtherCalls();
     }
 }

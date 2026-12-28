@@ -1,0 +1,9 @@
+.friends-container { padding: 1rem; }
+.view-tabs button { margin-right: 0.5rem; }
+.view-tabs button.active { font-weight: bold; }
+.card-list { list-style: none; padding: 0; }
+.card { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; }
+.avatar { width: 32px; height: 32px; border-radius: 50%; }
+.empty-state a { display: inline-block; margin-top: 0.5rem; }
+.confirm-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; }
+.confirm-dialog { background: white; padding: 1rem; border-radius: 8px; }
