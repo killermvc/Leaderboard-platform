@@ -114,6 +114,39 @@ public class GameForumTests
     }
 
     [Fact]
+    public async Task ReportQueueIncludesSafePostPreviewAndCategory()
+    {
+        var (context, service, user, game) = await CreateServiceAsync();
+        GameForumPostDto post = await service.CreatePostAsync(
+            user.Id,
+            game.Id,
+            new GameForumCreatePostDto
+            {
+                Title = "Review this title",
+                Content = "Review this content"
+            });
+        await service.ReportPostAsync(
+            user.Id,
+            game.Id,
+            post.Id,
+            new GameForumSubmitReportDto
+            {
+                Reason = GameForumReportReason.Harassment,
+                Note = "The post contains harassment"
+            });
+
+        List<GameForumReportDto> queue =
+            await service.GetReportQueueAsync(user.Id, game.Id, true, 20, 0);
+
+        GameForumReportDto report = Assert.Single(queue);
+        Assert.Equal(GameForumReportReason.Harassment, report.Reason);
+        Assert.Equal("The post contains harassment", report.Note);
+        Assert.Equal("Review this title", report.PostTitle);
+        Assert.Equal("Review this content", report.PostContent);
+        Assert.Equal(GameForumPostStatus.Active, report.PostStatus);
+    }
+
+    [Fact]
     public async Task ReportPost_ProviderUniqueCollisionMapsToConflict()
     {
         var (context, service, user, game) = await CreateServiceAsync();

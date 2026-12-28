@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 
 import { GameForumComponent } from './game-forum';
 import {
@@ -40,6 +40,9 @@ describe('GameForumComponent', () => {
     reporterUserId: 8,
     gameId: 3,
     postId: 11,
+    postTitle: 'Post',
+    postContent: 'Forum body',
+    postStatus: 0,
     reason: 3,
     note: 'Review this',
     status: 0,
@@ -51,7 +54,8 @@ describe('GameForumComponent', () => {
     isAdmin = false;
     forumService = jasmine.createSpyObj<GameForumService>(
       'GameForumService',
-      ['getPosts', 'getReplies', 'createPost', 'createReply', 'reportPost', 'getReportQueue', 'hidePost', 'removePost']);
+      ['getPosts', 'getReplies', 'createPost', 'createReply', 'reportPost', 'getReportQueue',
+       'getReportDetail', 'reviewReport', 'hidePost', 'removePost']);
     forumService.getPosts.and.returnValue(of([post]));
     forumService.getReplies.and.returnValue(of([]));
     forumService.createPost.and.returnValue(of(post));
@@ -66,6 +70,8 @@ describe('GameForumComponent', () => {
     }));
     forumService.reportPost.and.returnValue(of(report));
     forumService.getReportQueue.and.returnValue(of([report]));
+    forumService.getReportDetail.and.returnValue(of(report));
+    forumService.reviewReport.and.returnValue(of(report));
     forumService.hidePost.and.returnValue(of(post));
     forumService.removePost.and.returnValue(of({ ...post, status: 2 }));
 
@@ -132,10 +138,42 @@ describe('GameForumComponent', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.textContent).toContain('Forum report queue');
+    expect(fixture.nativeElement.textContent).toContain('Other');
+    expect(fixture.nativeElement.textContent).toContain('Forum body');
+    expect(fixture.nativeElement.textContent).toContain('No action');
     expect(fixture.nativeElement.textContent).toContain('Hide');
     expect(fixture.nativeElement.textContent).toContain('Remove');
 
     component.hidePost(post.id);
     expect(forumService.hidePost).toHaveBeenCalledWith(3, 11, null);
+  });
+
+  it('resolves a report with no action and refreshes the queue', () => {
+    isAdmin = true;
+    component.canModerate.set(true);
+    component.reports.set([report]);
+    component.reviewForm.setValue({ note: 'False positive' });
+
+    component.closeReportWithoutAction(report.id);
+
+    expect(forumService.reviewReport).toHaveBeenCalledWith(3, 21, 0, 'False positive');
+  });
+
+  it('resolves reports by hiding or removing the post', () => {
+    component.hidePostFromQueue(report.id);
+    expect(forumService.reviewReport).toHaveBeenCalledWith(3, 21, 1, null);
+
+    component.removePostFromQueue(report.id);
+    expect(forumService.reviewReport).toHaveBeenCalledWith(3, 21, 2, null);
+  });
+
+  it('surfaces a report resolution failure', () => {
+    forumService.reviewReport.and.returnValue(throwError(() => ({
+      error: { message: 'Resolution failed' }
+    })));
+
+    component.closeReportWithoutAction(report.id);
+
+    expect(component.error()).toBe('Resolution failed');
   });
 });

@@ -56,6 +56,9 @@ public class GameForumReportDto
     public int ReporterUserId { get; set; }
     public int GameId { get; set; }
     public int PostId { get; set; }
+    public string? PostTitle { get; set; }
+    public string PostContent { get; set; } = string.Empty;
+    public GameForumPostStatus PostStatus { get; set; }
     public GameForumReportReason Reason { get; set; }
     public string? Note { get; set; }
     public GameForumReportStatus Status { get; set; }

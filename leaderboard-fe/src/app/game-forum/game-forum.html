@@ -110,8 +110,24 @@
         } @else {
           @for (report of reports(); track report.id) {
             <article>
-              <p>Post #{{ report.postId }} · report #{{ report.id }}</p>
-              <p>{{ report.note || 'No note provided' }}</p>
+              <p>Report #{{ report.id }} · Post #{{ report.postId }}</p>
+              <p><strong>{{ reportReason(report.reason) }}</strong> · {{ reportStatus(report.status) }}</p>
+              <p class="meta">{{ report.postTitle || 'Untitled post' }}</p>
+              <p class="content">{{ report.postContent }}</p>
+              <p>{{ report.note || 'No report note provided' }}</p>
+              <form [formGroup]="reviewForm" class="inline-form">
+                <label [for]="'resolution-note-' + report.id">Resolution note (optional)</label>
+                <textarea
+                  [id]="'resolution-note-' + report.id"
+                  rows="2"
+                  formControlName="note"
+                  [attr.aria-label]="'Resolution note for report ' + report.id"></textarea>
+                <div class="moderation-actions">
+                  <button type="button" (click)="closeReportWithoutAction(report.id)">No action</button>
+                  <button type="button" (click)="hidePostFromQueue(report.id)">Hide post</button>
+                  <button type="button" (click)="removePostFromQueue(report.id)">Remove post</button>
+                </div>
+              </form>
             </article>
           }
         }

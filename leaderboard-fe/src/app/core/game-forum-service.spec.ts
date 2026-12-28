@@ -58,5 +58,11 @@ describe('GameForumService', () => {
     const hide = http.expectOne(`${baseUrl}/posts/1/hide`);
     expect(hide.request.method).toBe('POST');
     hide.flush({ id: 1 });
+
+    service.reviewReport(3, 1, 0, 'False positive').subscribe();
+    const review = http.expectOne(`${baseUrl}/reports/1/review`);
+    expect(review.request.method).toBe('POST');
+    expect(review.request.body).toEqual({ resolution: 0, note: 'False positive' });
+    review.flush({ id: 1 });
   });
 });

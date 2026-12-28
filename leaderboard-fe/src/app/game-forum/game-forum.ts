@@ -57,6 +57,10 @@ export class GameForumComponent implements OnInit {
     note: ['', [Validators.maxLength(500)]]
   });
 
+  readonly reviewForm = this.fb.group({
+    note: ['', [Validators.maxLength(500)]]
+  });
+
   readonly gameId = Number(this.route.snapshot.paramMap.get('id'));
 
   ngOnInit(): void {
@@ -202,7 +206,8 @@ export class GameForumComponent implements OnInit {
       next: () => {
         this.posts.update(items => items.filter(post => post.id !== postId));
         this.loadReports();
-      }
+      },
+      error: err => this.error.set(err?.error?.message ?? 'Failed to hide the post')
     });
   }
 
@@ -211,7 +216,41 @@ export class GameForumComponent implements OnInit {
       next: () => {
         this.posts.update(items => items.filter(post => post.id !== postId));
         this.loadReports();
-      }
+      },
+      error: err => this.error.set(err?.error?.message ?? 'Failed to remove the post')
     });
+  }
+
+  hidePostFromQueue(reportId: number): void {
+    this.reviewReport(reportId, 1);
+  }
+
+  removePostFromQueue(reportId: number): void {
+    this.reviewReport(reportId, 2);
+  }
+
+  closeReportWithoutAction(reportId: number): void {
+    this.reviewReport(reportId, 0);
+  }
+
+  private reviewReport(reportId: number, resolution: number): void {
+    const note = this.reviewForm.value.note?.trim() || null;
+    this.forumService.reviewReport(this.gameId, reportId, resolution, note).subscribe({
+      next: () => {
+        this.reports.update(items => items.filter(report => report.id !== reportId));
+        this.reviewForm.reset({ note: '' });
+        this.success.set('Report resolved.');
+        this.loadReports();
+      },
+      error: err => this.error.set(err?.error?.message ?? 'Failed to resolve the report')
+    });
+  }
+
+  reportReason(reason: number): string {
+    return ['Spam', 'Harassment', 'Inappropriate content', 'Other'][reason] ?? 'Other';
+  }
+
+  reportStatus(status: number): string {
+    return ['Open', 'In review', 'Closed'][status] ?? 'Unknown';
   }
 }

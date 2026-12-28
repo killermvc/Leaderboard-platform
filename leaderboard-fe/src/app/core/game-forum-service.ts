@@ -36,6 +36,9 @@ export interface GameForumReport {
   reporterUserId: number;
   gameId: number;
   postId: number;
+  postTitle?: string | null;
+  postContent: string;
+  postStatus: number;
   reason: number;
   note?: string | null;
   status: number;
@@ -86,6 +89,21 @@ export class GameForumService {
     return this.http.get<GameForumReport[]>(
       `${this.baseUrl}/${gameId}/forum/reports`,
       { params: { limit, offset } });
+  }
+
+  getReportDetail(gameId: number, reportId: number): Observable<GameForumReport> {
+    return this.http.get<GameForumReport>(
+      `${this.baseUrl}/${gameId}/forum/reports/${reportId}`);
+  }
+
+  reviewReport(
+    gameId: number,
+    reportId: number,
+    resolution: number,
+    note: string | null): Observable<GameForumReport> {
+    return this.http.post<GameForumReport>(
+      `${this.baseUrl}/${gameId}/forum/reports/${reportId}/review`,
+      { resolution, note });
   }
 
   hidePost(gameId: number, postId: number, note: string | null): Observable<GameForumPost> {
