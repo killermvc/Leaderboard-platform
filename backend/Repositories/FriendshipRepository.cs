@@ -85,6 +85,7 @@ public class FriendshipRepository(AppDbContext context) : IFriendshipRepository
 			CreatedAt = DateTime.UtcNow
 		});
 		await DeletePairFriendStateAsync(blockerUserId, blockedUserId);
+		await DeletePendingConversationsAsync(blockerUserId, blockedUserId);
 		await _context.SaveChangesAsync();
 	}
 
@@ -96,8 +97,6 @@ public class FriendshipRepository(AppDbContext context) : IFriendshipRepository
 
 	public async Task DeletePairFriendStateAsync(int firstUserId, int secondUserId)
 	{
-		int lower = Math.Min(firstUserId, secondUserId);
-		int upper = Math.Max(firstUserId, secondUserId);
 		var requests = await _context.FriendRequests
 			.Where(request =>
 				(request.SenderUserId == firstUserId && request.RecipientUserId == secondUserId) ||
@@ -112,6 +111,12 @@ public class FriendshipRepository(AppDbContext context) : IFriendshipRepository
 			.ToListAsync();
 		_context.Friendships.RemoveRange(friendships);
 
+	}
+
+	public async Task DeletePendingConversationsAsync(int firstUserId, int secondUserId)
+	{
+		int lower = Math.Min(firstUserId, secondUserId);
+		int upper = Math.Max(firstUserId, secondUserId);
 		List<Conversation> pendingConversations = await _context.Conversations
 			.Where(conversation =>
 				conversation.ParticipantLowId == lower &&

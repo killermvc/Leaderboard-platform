@@ -64,6 +64,33 @@ public class GameForumRepository(AppDbContext context) : IGameForumRepository
         return post;
     }
 
+    public async Task<GameForumPost> ModeratePostAsync(
+        GameForumPost post,
+        GameForumPostStatus status,
+        int actorUserId,
+        string? reason)
+    {
+        post.Status = status;
+        post.UpdatedAt = DateTime.UtcNow;
+        post.ModeratedByUserId = actorUserId;
+        post.ModeratedAt = DateTime.UtcNow;
+        post.ModerationReason = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim();
+
+        var linkedReports = await _context.GameForumReports
+            .Where(report => report.PostId == post.Id && report.Status != GameForumReportStatus.Closed)
+            .ToListAsync();
+        DateTime now = DateTime.UtcNow;
+        GameForumReportResolution resolution =
+            status == GameForumPostStatus.Hidden
+                ? GameForumReportResolution.HidePost
+                : GameForumReportResolution.RemovePost;
+        foreach (GameForumReport report in linkedReports)
+            CloseReport(report, resolution, actorUserId, post.ModerationReason, now);
+
+        await _context.SaveChangesAsync();
+        return post;
+    }
+
     public async Task<GameForumReply> UpdateReplyAsync(GameForumReply reply)
     {
         _context.GameForumReplies.Update(reply);
@@ -121,5 +148,67 @@ public class GameForumRepository(AppDbContext context) : IGameForumRepository
         _context.GameForumReports.Update(report);
         await _context.SaveChangesAsync();
         return report;
+    }
+
+    public async Task<GameForumReport> ResolveReportAsync(
+        GameForumReport report,
+        GameForumReportResolution resolution,
+        int actorUserId,
+        string? note)
+    {
+        DateTime now = DateTime.UtcNow;
+        CloseReport(report, resolution, actorUserId, note, now);
+
+        if (resolution == GameForumReportResolution.HidePost ||
+            resolution == GameForumReportResolution.RemovePost)
+        {
+            GameForumPostStatus postStatus =
+                resolution == GameForumReportResolution.HidePost
+                    ? GameForumPostStatus.Hidden
+                    : GameForumPostStatus.Removed;
+            GameForumPost post = await _context.GameForumPosts
+                .FirstAsync(item => item.Id == report.PostId);
+            post.Status = postStatus;
+            post.UpdatedAt = now;
+            post.ModeratedByUserId = actorUserId;
+            post.ModeratedAt = now;
+            post.ModerationReason = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
+
+            var linkedReports = await _context.GameForumReports
+                .Where(item =>
+                    item.PostId == report.PostId &&
+                    item.Status != GameForumReportStatus.Closed)
+                .ToListAsync();
+            foreach (GameForumReport linkedReport in linkedReports)
+                CloseReport(linkedReport, resolution, actorUserId, note, now);
+        }
+
+        await _context.SaveChangesAsync();
+        return report;
+    }
+
+    public Task<List<GameForumReport>> GetOpenReportsForPostAsync(int postId)
+    {
+        return _context.GameForumReports
+            .Where(report =>
+                report.PostId == postId &&
+                report.Status != GameForumReportStatus.Closed)
+            .ToListAsync();
+    }
+
+    private static void CloseReport(
+        GameForumReport report,
+        GameForumReportResolution resolution,
+        int actorUserId,
+        string? note,
+        DateTime now)
+    {
+        report.Status = GameForumReportStatus.Closed;
+        report.Resolution = resolution;
+        report.ResolutionNote = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
+        report.ReviewedByUserId = actorUserId;
+        report.ReviewedAt ??= now;
+        report.ClosedAt = now;
+        report.OpenTargetKey = null;
     }
 }

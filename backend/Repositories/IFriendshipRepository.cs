@@ -15,6 +15,7 @@ public interface IFriendshipRepository
 	Task CreateBlockAsync(int blockerUserId, int blockedUserId);
 	Task DeleteBlockAsync(UserBlock block);
 	Task DeletePairFriendStateAsync(int firstUserId, int secondUserId);
+	Task DeletePendingConversationsAsync(int firstUserId, int secondUserId);
 	Task<List<FriendRequest>> GetIncomingRequestsAsync(int userId);
 	Task<List<FriendRequest>> GetSentRequestsAsync(int userId);
 	Task<List<Friendship>> GetAcceptedFriendshipsAsync(int userId);

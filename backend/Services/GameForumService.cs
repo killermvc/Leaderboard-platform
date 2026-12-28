@@ -1,6 +1,7 @@
 using Leaderboard.Dtos;
 using Leaderboard.Models;
 using Leaderboard.Repositories;
+using Microsoft.EntityFrameworkCore;
 
 namespace Leaderboard.Services;
 
@@ -61,12 +62,13 @@ public class GameForumService(
 
     public async Task<GameForumReplyDto> CreateReplyAsync(
         int actorUserId,
+        int gameId,
         int postId,
         GameForumCreateReplyDto request)
     {
         await EnsureActiveUserAsync(actorUserId);
         GameForumPost? post = await _forumRepository.GetPostAsync(postId);
-        if (post is null || post.Status != GameForumPostStatus.Active)
+        if (post is null || post.GameId != gameId || post.Status != GameForumPostStatus.Active)
             throw new KeyNotFoundException("The forum post was not found.");
 
         string content = NormalizeText(request.Content, "Reply");
@@ -83,12 +85,13 @@ public class GameForumService(
 
     public async Task<GameForumReportDto> ReportPostAsync(
         int actorUserId,
+        int gameId,
         int postId,
         GameForumSubmitReportDto request)
     {
         await EnsureActiveUserAsync(actorUserId);
         GameForumPost? post = await _forumRepository.GetPostAsync(postId);
-        if (post is null || post.Status != GameForumPostStatus.Active)
+        if (post is null || post.GameId != gameId || post.Status != GameForumPostStatus.Active)
             throw new KeyNotFoundException("The forum post was not found.");
         if (!request.Reason.HasValue || !Enum.IsDefined(request.Reason.Value))
             throw new ArgumentException("A report category is required.");
@@ -97,14 +100,23 @@ public class GameForumService(
         if (await _forumRepository.GetOpenReportAsync(actorUserId, postId) is not null)
             throw new InvalidOperationException("An open report for this post already exists.");
 
-        var report = await _forumRepository.CreateReportAsync(new GameForumReport
+        var report = new GameForumReport
         {
             ReporterUserId = actorUserId,
             GameId = post.GameId,
             PostId = postId,
             Reason = request.Reason.Value,
-            Note = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim()
-        });
+            Note = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim(),
+            OpenTargetKey = $"{actorUserId}:{postId}"
+        };
+        try
+        {
+            await _forumRepository.CreateReportAsync(report);
+        }
+        catch (DbUpdateException)
+        {
+            throw new InvalidOperationException("An open report for this post already exists.");
+        }
         return MapReport(report);
     }
 
@@ -131,13 +143,14 @@ public class GameForumService(
 
     public async Task<GameForumReportDto> ReviewReportAsync(
         int actorUserId,
+        int gameId,
         int reportId,
         bool isAdmin,
         GameForumReportResolution resolution,
         string? note)
     {
         GameForumReport? report = await _forumRepository.GetReportAsync(reportId);
-        if (report is null)
+        if (report is null || report.GameId != gameId)
             throw new KeyNotFoundException("The report was not found.");
         await EnsureCanReviewAsync(actorUserId, report.GameId, isAdmin);
         if (report.Status == GameForumReportStatus.Closed)
@@ -147,57 +160,48 @@ public class GameForumService(
         if (!Enum.IsDefined(resolution))
             throw new ArgumentException("A valid resolution is required.");
 
-        report.Status = GameForumReportStatus.Closed;
-        report.Resolution = resolution;
-        report.ResolutionNote = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
-        report.ReviewedByUserId = actorUserId;
-        report.ReviewedAt ??= DateTime.UtcNow;
-        report.ClosedAt = DateTime.UtcNow;
-        await _forumRepository.UpdateReportAsync(report);
+        await _forumRepository.ResolveReportAsync(report, resolution, actorUserId, note);
         return MapReport(report);
     }
 
-    public Task<GameForumPostDto> HidePostAsync(int actorUserId, int postId, bool isAdmin, string? reason) =>
-        ModeratePostAsync(actorUserId, postId, isAdmin, GameForumPostStatus.Hidden, reason);
+    public Task<GameForumPostDto> HidePostAsync(int actorUserId, int gameId, int postId, bool isAdmin, string? reason) =>
+        ModeratePostAsync(actorUserId, gameId, postId, isAdmin, GameForumPostStatus.Hidden, reason);
 
-    public Task<GameForumPostDto> RemovePostAsync(int actorUserId, int postId, bool isAdmin, string? reason) =>
-        ModeratePostAsync(actorUserId, postId, isAdmin, GameForumPostStatus.Removed, reason);
+    public Task<GameForumPostDto> RemovePostAsync(int actorUserId, int gameId, int postId, bool isAdmin, string? reason) =>
+        ModeratePostAsync(actorUserId, gameId, postId, isAdmin, GameForumPostStatus.Removed, reason);
 
     private async Task<GameForumPostDto> ModeratePostAsync(
         int actorUserId,
+        int gameId,
         int postId,
         bool isAdmin,
         GameForumPostStatus status,
         string? reason)
     {
         GameForumPost? post = await _forumRepository.GetPostAsync(postId);
-        if (post is null)
+        if (post is null || post.GameId != gameId)
             throw new KeyNotFoundException("The forum post was not found.");
         await EnsureCanReviewAsync(actorUserId, post.GameId, isAdmin);
-        post.Status = status;
-        post.UpdatedAt = DateTime.UtcNow;
-        post.ModeratedByUserId = actorUserId;
-        post.ModeratedAt = DateTime.UtcNow;
-        post.ModerationReason = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim();
-        await _forumRepository.UpdatePostAsync(post);
+        await _forumRepository.ModeratePostAsync(post, status, actorUserId, reason);
         return await MapPostAsync(post);
     }
 
-    public Task<GameForumReplyDto> HideReplyAsync(int actorUserId, int replyId, bool isAdmin, string? reason) =>
-        ModerateReplyAsync(actorUserId, replyId, isAdmin, GameForumReplyStatus.Hidden, reason);
+    public Task<GameForumReplyDto> HideReplyAsync(int actorUserId, int gameId, int replyId, bool isAdmin, string? reason) =>
+        ModerateReplyAsync(actorUserId, gameId, replyId, isAdmin, GameForumReplyStatus.Hidden, reason);
 
-    public Task<GameForumReplyDto> RemoveReplyAsync(int actorUserId, int replyId, bool isAdmin, string? reason) =>
-        ModerateReplyAsync(actorUserId, replyId, isAdmin, GameForumReplyStatus.Removed, reason);
+    public Task<GameForumReplyDto> RemoveReplyAsync(int actorUserId, int gameId, int replyId, bool isAdmin, string? reason) =>
+        ModerateReplyAsync(actorUserId, gameId, replyId, isAdmin, GameForumReplyStatus.Removed, reason);
 
     private async Task<GameForumReplyDto> ModerateReplyAsync(
         int actorUserId,
+        int gameId,
         int replyId,
         bool isAdmin,
         GameForumReplyStatus status,
         string? reason)
     {
         GameForumReply? reply = await _forumRepository.GetReplyAsync(replyId);
-        if (reply is null)
+        if (reply is null || reply.Post.GameId != gameId)
             throw new KeyNotFoundException("The forum reply was not found.");
         await EnsureCanReviewAsync(actorUserId, reply.Post.GameId, isAdmin);
         reply.Status = status;

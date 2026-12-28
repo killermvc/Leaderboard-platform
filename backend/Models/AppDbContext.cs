@@ -388,6 +388,14 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 			.HasMaxLength(500);
 
 		modelBuilder.Entity<GameForumReport>()
+			.Property(report => report.OpenTargetKey)
+			.HasMaxLength(64);
+
+		modelBuilder.Entity<GameForumReport>()
+			.HasIndex(report => report.OpenTargetKey)
+			.IsUnique();
+
+		modelBuilder.Entity<GameForumReport>()
 			.HasOne(report => report.ReporterUser)
 			.WithMany()
 			.HasForeignKey(report => report.ReporterUserId)

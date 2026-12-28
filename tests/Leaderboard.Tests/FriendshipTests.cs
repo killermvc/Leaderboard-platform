@@ -153,4 +153,39 @@ public class FriendshipTests
 		await service.CancelRequestAsync(1, 10);
 		repository.Verify(r => r.DeleteRequestAsync(request), Times.Exactly(2));
 	}
+
+	[Fact]
+	public async Task RemovingFriendshipKeepsPendingConversationRequest()
+	{
+		var options = new DbContextOptionsBuilder<AppDbContext>()
+			.UseInMemoryDatabase(Guid.NewGuid().ToString())
+			.Options;
+		using var context = new AppDbContext(options);
+		context.Users.AddRange(
+			new User { Id = 1, ClerkUserId = "clerk-1", IsActive = true },
+			new User { Id = 2, ClerkUserId = "clerk-2", IsActive = true });
+		context.Friendships.Add(new Friendship
+		{
+			UserId1 = 1,
+			UserId2 = 2,
+			AcceptedAt = DateTime.UtcNow
+		});
+		context.Conversations.Add(new Conversation
+		{
+			ParticipantLowId = 1,
+			ParticipantHighId = 2,
+			RequesterId = 1,
+			Status = ConversationStatus.Pending,
+			PendingPairKey = "pending:1:2",
+			OpeningMessage = "Hello"
+		});
+		await context.SaveChangesAsync();
+
+		var repository = new FriendshipRepository(context);
+		await repository.RemoveFriendshipAsync(1, 2);
+
+		Assert.Null(await context.Friendships.SingleOrDefaultAsync());
+		Assert.NotNull(await context.Conversations.SingleOrDefaultAsync(
+			conversation => conversation.Status == ConversationStatus.Pending));
+	}
 }

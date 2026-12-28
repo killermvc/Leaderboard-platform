@@ -75,10 +75,12 @@ public class GameForumTests
 
         GameForumReplyDto first = await service.CreateReplyAsync(
             user.Id,
+            game.Id,
             post.Id,
             new GameForumCreateReplyDto { Content = "First reply" });
         GameForumReplyDto second = await service.CreateReplyAsync(
             user.Id,
+            game.Id,
             post.Id,
             new GameForumCreateReplyDto { Content = "Second reply" });
 
@@ -99,13 +101,139 @@ public class GameForumTests
 
         await service.ReportPostAsync(
             user.Id,
+            game.Id,
             post.Id,
             new GameForumSubmitReportDto { Reason = GameForumReportReason.Spam, Note = "spam" });
 
         await Assert.ThrowsAsync<InvalidOperationException>(
             () => service.ReportPostAsync(
                 user.Id,
+                game.Id,
                 post.Id,
                 new GameForumSubmitReportDto { Reason = GameForumReportReason.Other }));
+    }
+
+    [Fact]
+    public async Task CrossGameReplyAndReportRoutesAreRejected()
+    {
+        var (context, service, user, game) = await CreateServiceAsync();
+        GameForumPostDto post = await service.CreatePostAsync(
+            user.Id,
+            game.Id,
+            new GameForumCreatePostDto { Content = "Scoped post" });
+
+        await Assert.ThrowsAsync<KeyNotFoundException>(
+            () => service.CreateReplyAsync(
+                user.Id,
+                999,
+                post.Id,
+                new GameForumCreateReplyDto { Content = "Wrong route" }));
+        await Assert.ThrowsAsync<KeyNotFoundException>(
+            () => service.ReportPostAsync(
+                user.Id,
+                999,
+                post.Id,
+                new GameForumSubmitReportDto { Reason = GameForumReportReason.Spam }));
+    }
+
+    [Fact]
+    public async Task ResolvingHideReportHidesPostAndClosesLinkedReports()
+    {
+        var (context, service, user, game) = await CreateServiceAsync();
+        GameForumPostDto post = await service.CreatePostAsync(
+            user.Id,
+            game.Id,
+            new GameForumCreatePostDto { Content = "Moderate me" });
+        GameForumReportDto report = await service.ReportPostAsync(
+            user.Id,
+            game.Id,
+            post.Id,
+            new GameForumSubmitReportDto { Reason = GameForumReportReason.Harassment });
+
+        var secondReporter = new User { Id = 9, ClerkUserId = "clerk-9", IsActive = true };
+        context.Users.Add(secondReporter);
+        await context.SaveChangesAsync();
+        GameForumReportDto secondReport = await service.ReportPostAsync(
+            secondReporter.Id,
+            game.Id,
+            post.Id,
+            new GameForumSubmitReportDto { Reason = GameForumReportReason.Spam });
+
+        await service.ReviewReportAsync(
+            user.Id,
+            game.Id,
+            report.Id,
+            true,
+            GameForumReportResolution.HidePost,
+            "Hide for review");
+
+        GameForumPost? hiddenPost = await context.GameForumPosts.FindAsync(post.Id);
+        Assert.Equal(GameForumPostStatus.Hidden, hiddenPost!.Status);
+        Assert.All(
+            await context.GameForumReports
+                .Where(item => item.PostId == post.Id)
+                .ToListAsync(),
+            item =>
+            {
+                Assert.Equal(GameForumReportStatus.Closed, item.Status);
+                Assert.Null(item.OpenTargetKey);
+            });
+
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => service.ReviewReportAsync(
+                user.Id,
+                game.Id,
+                report.Id,
+                true,
+                GameForumReportResolution.RemovePost,
+                "Repeated review"));
+    }
+
+    [Fact]
+    public async Task DirectPostModerationClosesLinkedReports()
+    {
+        var (context, service, user, game) = await CreateServiceAsync();
+        GameForumPostDto post = await service.CreatePostAsync(
+            user.Id,
+            game.Id,
+            new GameForumCreatePostDto { Content = "Remove directly" });
+        await service.ReportPostAsync(
+            user.Id,
+            game.Id,
+            post.Id,
+            new GameForumSubmitReportDto { Reason = GameForumReportReason.Other });
+
+        await service.RemovePostAsync(
+            user.Id,
+            game.Id,
+            post.Id,
+            true,
+            "Policy violation");
+
+        GameForumPost? removedPost = await context.GameForumPosts.FindAsync(post.Id);
+        Assert.Equal(GameForumPostStatus.Removed, removedPost!.Status);
+        GameForumReport linkedReport = await context.GameForumReports.SingleAsync();
+        Assert.Equal(GameForumReportStatus.Closed, linkedReport.Status);
+        Assert.Equal(GameForumReportResolution.RemovePost, linkedReport.Resolution);
+        Assert.Equal(user.Id, linkedReport.ReviewedByUserId);
+    }
+
+    [Fact]
+    public void EfMappingHasUniqueOpenForumReportKey()
+    {
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseMySql(
+                "Server=localhost;Database=leaderboard_test;User=root;",
+                new MySqlServerVersion(new Version(8, 0, 40)))
+            .Options;
+        using var context = new AppDbContext(options);
+
+        var index = context.Model.FindEntityType(typeof(GameForumReport))!
+            .GetIndexes()
+            .Single(item =>
+                item.Properties.Count == 1 &&
+                item.Properties[0].Name == nameof(GameForumReport.OpenTargetKey));
+
+        Assert.True(index.IsUnique);
     }
 }

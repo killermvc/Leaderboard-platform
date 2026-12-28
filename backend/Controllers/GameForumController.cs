@@ -71,7 +71,7 @@ public class GameForumController(IGameForumService forumService) : ControllerBas
 
         try
         {
-            GameForumReplyDto reply = await _forumService.CreateReplyAsync(actorUserId, postId, request);
+            GameForumReplyDto reply = await _forumService.CreateReplyAsync(actorUserId, gameId, postId, request);
             if (reply.PostId != postId || reply.GameId != gameId)
                 return NotFound(new { message = "The forum post was not found." });
             return Ok(reply);
@@ -98,7 +98,7 @@ public class GameForumController(IGameForumService forumService) : ControllerBas
         try
         {
             GameForumReportDto report =
-                await _forumService.ReportPostAsync(actorUserId, postId, request);
+                await _forumService.ReportPostAsync(actorUserId, gameId, postId, request);
             if (report.GameId != gameId)
                 return NotFound(new { message = "The forum post was not found." });
             return CreatedAtAction(nameof(GetReportDetail), new { gameId, reportId = report.Id }, report);
@@ -164,6 +164,7 @@ public class GameForumController(IGameForumService forumService) : ControllerBas
         {
             GameForumReportDto report = await _forumService.ReviewReportAsync(
                 actorUserId,
+                gameId,
                 reportId,
                 User.IsInRole("Admin"),
                 request.Resolution,
@@ -201,8 +202,8 @@ public class GameForumController(IGameForumService forumService) : ControllerBas
         try
         {
             GameForumPostDto post = hide
-                ? await _forumService.HidePostAsync(actorUserId, postId, User.IsInRole("Admin"), reason)
-                : await _forumService.RemovePostAsync(actorUserId, postId, User.IsInRole("Admin"), reason);
+                ? await _forumService.HidePostAsync(actorUserId, gameId, postId, User.IsInRole("Admin"), reason)
+                : await _forumService.RemovePostAsync(actorUserId, gameId, postId, User.IsInRole("Admin"), reason);
             return post.GameId == gameId
                 ? Ok(post)
                 : NotFound(new { message = "The forum post was not found." });
@@ -234,8 +235,8 @@ public class GameForumController(IGameForumService forumService) : ControllerBas
         try
         {
             GameForumReplyDto reply = hide
-                ? await _forumService.HideReplyAsync(actorUserId, replyId, User.IsInRole("Admin"), reason)
-                : await _forumService.RemoveReplyAsync(actorUserId, replyId, User.IsInRole("Admin"), reason);
+                ? await _forumService.HideReplyAsync(actorUserId, gameId, replyId, User.IsInRole("Admin"), reason)
+                : await _forumService.RemoveReplyAsync(actorUserId, gameId, replyId, User.IsInRole("Admin"), reason);
             return reply.GameId == gameId
                 ? Ok(reply)
                 : NotFound(new { message = "The forum reply was not found." });

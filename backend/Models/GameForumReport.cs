@@ -25,6 +25,7 @@ public enum GameForumReportResolution
 public class GameForumReport
 {
     public int Id { get; set; }
+    public string? OpenTargetKey { get; set; }
     public int ReporterUserId { get; set; }
     public User ReporterUser { get; set; } = null!;
     public int GameId { get; set; }
