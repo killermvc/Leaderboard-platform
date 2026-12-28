@@ -135,4 +135,38 @@ public class ConversationTests
                 new[] { "PendingPairKey" }));
         Assert.True(pendingKeyIndex.IsUnique);
     }
+
+    [Fact]
+    public async Task DeclinedConversationAllowsLaterRequest()
+    {
+        var conversationRepository = new Mock<IConversationRepository>();
+        var userRepository = new Mock<IUserRepository>();
+        var friendshipService = new Mock<IFriendshipService>();
+
+        userRepository.Setup(r => r.GetUserByIdAsync(1))
+            .ReturnsAsync(new User { Id = 1, IsActive = true });
+        userRepository.Setup(r => r.GetUserByIdAsync(2))
+            .ReturnsAsync(new User { Id = 2, IsActive = true });
+        conversationRepository.Setup(r => r.GetPendingForPairAsync(1, 2))
+            .ReturnsAsync((Conversation?)null);
+        conversationRepository.Setup(r => r.GetLatestForPairAsync(1, 2))
+            .ReturnsAsync(new Conversation
+            {
+                Status = ConversationStatus.Declined
+            });
+        conversationRepository.Setup(r => r.CreateAsync(It.IsAny<Conversation>()))
+            .ReturnsAsync((Conversation conversation) => conversation);
+        friendshipService.Setup(s => s.IsBlockedEitherDirectionAsync(1, 2))
+            .ReturnsAsync(false);
+
+        var service = new MessageService(
+            conversationRepository.Object,
+            userRepository.Object,
+            friendshipService.Object);
+
+        ConversationDto request = await service.CreateRequestAsync(1, 2, "Try again");
+
+        Assert.Equal(ConversationStatus.Pending, request.Status);
+        conversationRepository.Verify(r => r.CreateAsync(It.IsAny<Conversation>()), Times.Once);
+    }
 }

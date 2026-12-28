@@ -161,9 +161,6 @@ public class MessageService(
             CreatedAt = now
         });
 
-        conversation.LastMessageAt = now;
-        await _conversationRepository.UpdateAsync(conversation);
-
         return ToMessageDto(message);
     }
 

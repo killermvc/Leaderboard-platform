@@ -78,6 +78,16 @@ public class FriendshipRepository(AppDbContext context) : IFriendshipRepository
 
 	public async Task CreateBlockAsync(int blockerUserId, int blockedUserId)
 	{
+		await using var transaction = await _context.Database.BeginTransactionAsync();
+		if (_context.Database.IsRelational())
+		{
+			int lower = Math.Min(blockerUserId, blockedUserId);
+			int upper = Math.Max(blockerUserId, blockedUserId);
+			await _context.Database.ExecuteSqlAsync(
+				$"SELECT Id FROM UserBlocks WHERE (BlockerUserId={lower} AND BlockedUserId={upper}) OR (BlockerUserId={upper} AND BlockedUserId={lower}) FOR UPDATE");
+			await _context.Database.ExecuteSqlAsync(
+				$"SELECT Id FROM Conversations WHERE ParticipantLowId={lower} AND ParticipantHighId={upper} FOR UPDATE");
+		}
 		_context.UserBlocks.Add(new UserBlock
 		{
 			BlockerUserId = blockerUserId,
@@ -87,6 +97,7 @@ public class FriendshipRepository(AppDbContext context) : IFriendshipRepository
 		await DeletePairFriendStateAsync(blockerUserId, blockedUserId);
 		await DeletePendingConversationsAsync(blockerUserId, blockedUserId);
 		await _context.SaveChangesAsync();
+		await transaction.CommitAsync();
 	}
 
 	public async Task DeleteBlockAsync(UserBlock block)

@@ -12,7 +12,7 @@ public enum ConversationStatus
     /// <summary>The recipient accepted the request; messages are allowed.</summary>
     Accepted = 1,
 
-    /// <summary>The recipient declined the request; re-send is subject to cooldown.</summary>
+    /// <summary>The recipient declined the request; a new request may be sent later.</summary>
     Declined = 2,
 
     /// <summary>A participant closed the conversation; it is read-only history.</summary>
