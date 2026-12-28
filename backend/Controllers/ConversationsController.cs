@@ -118,7 +118,7 @@ public class ConversationsController(IMessageService messageService) : Controlle
         }
         catch (UnauthorizedAccessException)
         {
-            return Forbid();
+            return NotFound(new { message = "The conversation was not found." });
         }
         catch (InvalidOperationException ex)
         {
@@ -146,6 +146,10 @@ public class ConversationsController(IMessageService messageService) : Controlle
         {
             return NotFound(new { message = "The conversation was not found." });
         }
+        catch (UnauthorizedAccessException)
+        {
+            return NotFound(new { message = "The conversation was not found." });
+        }
         catch (ArgumentException ex) { return BadRequest(new { message = ex.Message }); }
         catch (InvalidOperationException ex) { return Conflict(new { message = ex.Message }); }
     }
@@ -170,6 +174,10 @@ public class ConversationsController(IMessageService messageService) : Controlle
             return Ok(page);
         }
         catch (KeyNotFoundException)
+        {
+            return NotFound(new { message = "The conversation was not found." });
+        }
+        catch (UnauthorizedAccessException)
         {
             return NotFound(new { message = "The conversation was not found." });
         }

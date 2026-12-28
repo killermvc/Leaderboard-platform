@@ -74,8 +74,10 @@
         <p class="message-error">Messaging is unavailable for this conversation.</p>
       } @else {
         @if (nextCursor()) {
-          <button type="button" (click)="loadOlder(selected()!.id, nextCursor()!)">
-            Load older messages
+          <button type="button"
+                  (click)="loadOlder(selected()!.id, nextCursor()!)"
+                  [disabled]="loadingOlder()">
+            {{ loadingOlder() ? 'Loading older messages...' : 'Load older messages' }}
           </button>
         }
         <div class="message-history" aria-live="polite">
